@@ -1,0 +1,270 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isVerifiedUser() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedCreator() {
+      return isVerifiedUser() &&
+        request.auth.token.email is string &&
+        request.auth.token.email.lower() in ['parwaryaniket@gmail.com', 'bansalc230@gmail.com'];
+    }
+
+    function isStr(val, maxLen) {
+      return val is string && val.size() <= maxLen;
+    }
+
+    function isValidSoundMood(val) {
+      return val is string && val in ['tu-jaane-na', 'waltz', 'piano', 'serenade', 'custom', 'none'];
+    }
+
+    function isValidKeepsake(data) {
+      return data.keys().hasAll([
+        'ownerUid', 'isPublished', 'friendName', 'senderName', 'dateLabel',
+        'coverHeadline', 'coverSubtitle', 'coverButtonLabel', 'coverPhoto', 'coverPhotoCaption',
+        'letterGreeting', 'letterParagraphs', 'letterPullQuote', 'letterClosing',
+        'stillLifeImage', 'stillLifeVideo', 'backgroundAudioUrl', 'backgroundAudioName',
+        'defaultSoundMood', 'videoTitle', 'videoCaption', 'scrapbookButtonLabel', 'scrapbookQuote',
+        'stickerQuestion', 'stickerSubtext', 'phasesTitle', 'phasesSubtitle',
+        'memories', 'videos', 'phases', 'openWhenNotes', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'ownerUid', 'isPublished', 'friendName', 'senderName', 'dateLabel',
+        'coverHeadline', 'coverSubtitle', 'coverButtonLabel', 'coverPhoto', 'coverPhotoCaption',
+        'letterGreeting', 'letterParagraphs', 'letterPullQuote', 'letterClosing',
+        'stillLifeImage', 'stillLifeVideo', 'backgroundAudioUrl', 'backgroundAudioName',
+        'defaultSoundMood', 'videoTitle', 'videoCaption', 'scrapbookButtonLabel', 'scrapbookQuote',
+        'stickerQuestion', 'stickerSubtext', 'phasesTitle', 'phasesSubtitle',
+        'memories', 'videos', 'phases', 'openWhenNotes', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.ownerUid) &&
+      data.isPublished is bool &&
+      isStr(data.friendName, 80) &&
+      isStr(data.senderName, 80) &&
+      isStr(data.dateLabel, 60) &&
+      isStr(data.coverHeadline, 160) &&
+      isStr(data.coverSubtitle, 400) &&
+      isStr(data.coverButtonLabel, 60) &&
+      isStr(data.coverPhoto, 300) &&
+      isStr(data.coverPhotoCaption, 240) &&
+      isStr(data.letterGreeting, 120) &&
+      data.letterParagraphs is list && data.letterParagraphs.size() <= 12 &&
+      (data.letterParagraphs.size() == 0 || (data.letterParagraphs[0] is string && data.letterParagraphs[0].size() <= 2000)) &&
+      isStr(data.letterPullQuote, 360) &&
+      isStr(data.letterClosing, 120) &&
+      isStr(data.stillLifeImage, 300) &&
+      isStr(data.stillLifeVideo, 300) &&
+      isStr(data.backgroundAudioUrl, 300) &&
+      isStr(data.backgroundAudioName, 160) &&
+      isValidSoundMood(data.defaultSoundMood) &&
+      isStr(data.videoTitle, 160) &&
+      isStr(data.videoCaption, 300) &&
+      isStr(data.scrapbookButtonLabel, 80) &&
+      isStr(data.scrapbookQuote, 360) &&
+      isStr(data.stickerQuestion, 160) &&
+      isStr(data.stickerSubtext, 200) &&
+      isStr(data.phasesTitle, 160) &&
+      isStr(data.phasesSubtitle, 400) &&
+      data.memories is list && data.memories.size() <= 24 &&
+      (data.memories.size() == 0 || data.memories[0] is map) &&
+      data.videos is list && data.videos.size() <= 16 &&
+      (data.videos.size() == 0 || data.videos[0] is map) &&
+      data.phases is list && data.phases.size() <= 12 &&
+      (data.phases.size() == 0 || data.phases[0] is map) &&
+      data.openWhenNotes is list && data.openWhenNotes.size() <= 12 &&
+      (data.openWhenNotes.size() == 0 || data.openWhenNotes[0] is map) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidMediaMeta(data) {
+      return data.keys().hasAll(['ownerUid', 'mediaType', 'mimeType', 'chunkCount', 'totalLength', 'createdAt']) &&
+        data.keys().hasOnly(['ownerUid', 'mediaType', 'mimeType', 'chunkCount', 'totalLength', 'createdAt']) &&
+        isValidId(data.ownerUid) &&
+        data.mediaType is string && data.mediaType in ['image', 'video', 'audio'] &&
+        isStr(data.mimeType, 100) &&
+        data.chunkCount is int && data.chunkCount >= 1 && data.chunkCount <= 225 &&
+        data.totalLength is int && data.totalLength >= 1 && data.totalLength <= 102000000 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidMediaChunk(data) {
+      return data.keys().hasAll(['ownerUid', 'index', 'data', 'createdAt']) &&
+        data.keys().hasOnly(['ownerUid', 'index', 'data', 'createdAt']) &&
+        isValidId(data.ownerUid) &&
+        data.index is int && data.index >= 0 && data.index <= 225 &&
+        data.data is string && data.data.size() >= 1 && data.data.size() <= 550000 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidVisitorLog(data) {
+      return data.keys().hasAll(['visitorUid', 'displayName', 'email', 'visitCount', 'firstSeenAt', 'lastSeenAt']) &&
+        data.keys().hasOnly(['visitorUid', 'displayName', 'email', 'visitCount', 'firstSeenAt', 'lastSeenAt']) &&
+        isValidId(data.visitorUid) &&
+        isStr(data.displayName, 120) &&
+        isStr(data.email, 160) &&
+        data.visitCount is int && data.visitCount >= 1 && data.visitCount <= 10000 &&
+        data.firstSeenAt is timestamp &&
+        data.lastSeenAt is timestamp;
+    }
+
+    function parentKeepsake(keepsakeId) {
+      return get(/databases/$(database)/documents/keepsakes/$(keepsakeId)).data;
+    }
+
+    function isParentKeepsakeOwner(keepsakeId) {
+      return isVerifiedUser() && (
+        parentKeepsake(keepsakeId).ownerUid == request.auth.uid ||
+        isBootstrappedCreator()
+      );
+    }
+
+    function isPublishToggleAction() {
+      return incoming().diff(existing()).affectedKeys().hasOnly(['isPublished', 'updatedAt']);
+    }
+
+    function isContentUpdateAction() {
+      return incoming().diff(existing()).affectedKeys().hasOnly([
+        'isPublished', 'friendName', 'senderName', 'dateLabel',
+        'coverHeadline', 'coverSubtitle', 'coverButtonLabel', 'coverPhoto', 'coverPhotoCaption',
+        'letterGreeting', 'letterParagraphs', 'letterPullQuote', 'letterClosing',
+        'stillLifeImage', 'stillLifeVideo', 'backgroundAudioUrl', 'backgroundAudioName',
+        'defaultSoundMood', 'videoTitle', 'videoCaption', 'scrapbookButtonLabel', 'scrapbookQuote',
+        'stickerQuestion', 'stickerSubtext', 'phasesTitle', 'phasesSubtitle',
+        'memories', 'videos', 'phases', 'openWhenNotes', 'updatedAt'
+      ]);
+    }
+
+    // Startup health check used solely by testConnection()
+    match /test/connection {
+      allow get: if true;
+      allow list, create, update, delete: if false;
+    }
+
+    match /keepsakes/{keepsakeId} {
+      allow get: if isValidId(keepsakeId) && isVerifiedUser() && (
+        (keepsakeId == 'shared' && resource == null) ||
+        (resource != null && existing().isPublished == true) ||
+        (resource != null && (existing().ownerUid == request.auth.uid || isBootstrappedCreator()))
+      );
+      allow list: if false;
+      allow create: if isBootstrappedCreator() &&
+        isValidId(keepsakeId) &&
+        isValidKeepsake(incoming()) &&
+        incoming().ownerUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidKeepsake(incoming()) &&
+        isVerifiedUser() &&
+        isValidId(keepsakeId) &&
+        (existing().ownerUid == request.auth.uid || isBootstrappedCreator()) &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (isPublishToggleAction() || isContentUpdateAction());
+      allow delete: if isVerifiedUser() &&
+        isValidId(keepsakeId) &&
+        (existing().ownerUid == request.auth.uid || isBootstrappedCreator());
+
+      match /media/{mediaId} {
+        allow get: if isVerifiedUser() && isValidId(keepsakeId) && isValidId(mediaId) && (
+          parentKeepsake(keepsakeId).isPublished == true ||
+          isParentKeepsakeOwner(keepsakeId)
+        );
+        allow list: if isVerifiedUser() && isValidId(keepsakeId) && (
+          parentKeepsake(keepsakeId).isPublished == true ||
+          isParentKeepsakeOwner(keepsakeId)
+        );
+        allow create: if isVerifiedUser() &&
+          isValidId(keepsakeId) && isValidId(mediaId) &&
+          isValidMediaMeta(incoming()) &&
+          incoming().ownerUid == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          isParentKeepsakeOwner(keepsakeId);
+        allow update: if false;
+        allow delete: if isVerifiedUser() &&
+          isValidId(keepsakeId) && isValidId(mediaId) &&
+          isParentKeepsakeOwner(keepsakeId);
+
+        match /chunks/{chunkIndex} {
+          allow get: if isVerifiedUser() && isValidId(keepsakeId) && isValidId(mediaId) && isValidId(chunkIndex) && (
+            parentKeepsake(keepsakeId).isPublished == true ||
+            isParentKeepsakeOwner(keepsakeId)
+          );
+          allow list: if isVerifiedUser() && isValidId(keepsakeId) && isValidId(mediaId) && (
+            parentKeepsake(keepsakeId).isPublished == true ||
+            isParentKeepsakeOwner(keepsakeId)
+          );
+          allow create: if isVerifiedUser() &&
+            isValidId(keepsakeId) && isValidId(mediaId) && isValidId(chunkIndex) &&
+            isValidMediaChunk(incoming()) &&
+            incoming().ownerUid == request.auth.uid &&
+            incoming().createdAt == request.time &&
+            isParentKeepsakeOwner(keepsakeId) &&
+            existsAfter(/databases/$(database)/documents/keepsakes/$(keepsakeId)/media/$(mediaId));
+          allow update: if false;
+          allow delete: if isVerifiedUser() &&
+            isValidId(keepsakeId) && isValidId(mediaId) && isValidId(chunkIndex) &&
+            isParentKeepsakeOwner(keepsakeId);
+        }
+      }
+
+      match /visitors/{visitorId} {
+        allow get: if isVerifiedUser() &&
+          isValidId(keepsakeId) &&
+          isValidId(visitorId) &&
+          (isParentKeepsakeOwner(keepsakeId) || request.auth.uid == visitorId);
+        allow list: if isVerifiedUser() &&
+          isValidId(keepsakeId) &&
+          isParentKeepsakeOwner(keepsakeId);
+        allow create: if isVerifiedUser() &&
+          isValidId(keepsakeId) &&
+          isValidId(visitorId) &&
+          visitorId == request.auth.uid &&
+          isValidVisitorLog(incoming()) &&
+          incoming().visitorUid == request.auth.uid &&
+          request.auth.token.email is string &&
+          incoming().email == request.auth.token.email &&
+          incoming().visitCount == 1 &&
+          incoming().firstSeenAt == request.time &&
+          incoming().lastSeenAt == request.time &&
+          parentKeepsake(keepsakeId).isPublished == true;
+        allow update: if isVerifiedUser() &&
+          isValidId(keepsakeId) &&
+          isValidId(visitorId) &&
+          visitorId == request.auth.uid &&
+          isValidVisitorLog(incoming()) &&
+          incoming().visitorUid == existing().visitorUid &&
+          request.auth.token.email is string &&
+          incoming().email == request.auth.token.email &&
+          incoming().firstSeenAt == existing().firstSeenAt &&
+          incoming().lastSeenAt == request.time &&
+          incoming().visitCount == existing().visitCount + 1 &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'visitCount', 'lastSeenAt']) &&
+          parentKeepsake(keepsakeId).isPublished == true;
+        allow delete: if isVerifiedUser() &&
+          isValidId(keepsakeId) &&
+          isValidId(visitorId) &&
+          isParentKeepsakeOwner(keepsakeId);
+      }
+    }
+  }
+}

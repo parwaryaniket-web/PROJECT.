@@ -1,0 +1,198 @@
+{
+  "entities": {
+    "Keepsake": {
+      "title": "Keepsake",
+      "description": "Published romantic keepsake letter, cover, phases, memories metadata, videos metadata, open-when notes, and sound preferences.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "description": "Verified Firebase Auth UID of the creator who owns this keepsake.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "isPublished": {
+          "type": "boolean",
+          "description": "Whether the keepsake is publicly viewable (read-only) by the recipient."
+        },
+        "friendName": { "type": "string", "maxLength": 80 },
+        "senderName": { "type": "string", "maxLength": 80 },
+        "dateLabel": { "type": "string", "maxLength": 60 },
+        "coverHeadline": { "type": "string", "maxLength": 160 },
+        "coverSubtitle": { "type": "string", "maxLength": 400 },
+        "coverButtonLabel": { "type": "string", "maxLength": 60 },
+        "coverPhoto": { "type": "string", "maxLength": 300 },
+        "coverPhotoCaption": { "type": "string", "maxLength": 240 },
+        "letterGreeting": { "type": "string", "maxLength": 120 },
+        "letterParagraphs": {
+          "type": "array",
+          "description": "Up to 12 opening letter paragraphs."
+        },
+        "letterPullQuote": { "type": "string", "maxLength": 360 },
+        "letterClosing": { "type": "string", "maxLength": 120 },
+        "stillLifeImage": { "type": "string", "maxLength": 300 },
+        "stillLifeVideo": { "type": "string", "maxLength": 300 },
+        "backgroundAudioUrl": { "type": "string", "maxLength": 300 },
+        "backgroundAudioName": { "type": "string", "maxLength": 160 },
+        "defaultSoundMood": {
+          "type": "string",
+          "enum": ["tu-jaane-na", "waltz", "piano", "serenade", "custom", "none"],
+          "maxLength": 32
+        },
+        "videoTitle": { "type": "string", "maxLength": 160 },
+        "videoCaption": { "type": "string", "maxLength": 300 },
+        "scrapbookButtonLabel": { "type": "string", "maxLength": 80 },
+        "scrapbookQuote": { "type": "string", "maxLength": 360 },
+        "stickerQuestion": { "type": "string", "maxLength": 160 },
+        "stickerSubtext": { "type": "string", "maxLength": 200 },
+        "phasesTitle": { "type": "string", "maxLength": 160 },
+        "phasesSubtitle": { "type": "string", "maxLength": 400 },
+        "memories": {
+          "type": "array",
+          "description": "Bounded array of photo memory metadata referencing media:// IDs or bundled asset paths."
+        },
+        "videos": {
+          "type": "array",
+          "description": "Bounded array of film reel video metadata referencing media:// IDs or bundled asset paths."
+        },
+        "phases": {
+          "type": "array",
+          "description": "Bounded array of story phases and ending surprise metadata referencing media:// IDs."
+        },
+        "openWhenNotes": {
+          "type": "array",
+          "description": "Bounded array of sealed interactive notes."
+        },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerUid",
+        "isPublished",
+        "friendName",
+        "senderName",
+        "dateLabel",
+        "coverHeadline",
+        "coverSubtitle",
+        "coverButtonLabel",
+        "coverPhoto",
+        "coverPhotoCaption",
+        "letterGreeting",
+        "letterParagraphs",
+        "letterPullQuote",
+        "letterClosing",
+        "stillLifeImage",
+        "stillLifeVideo",
+        "backgroundAudioUrl",
+        "backgroundAudioName",
+        "defaultSoundMood",
+        "videoTitle",
+        "videoCaption",
+        "scrapbookButtonLabel",
+        "scrapbookQuote",
+        "stickerQuestion",
+        "stickerSubtext",
+        "phasesTitle",
+        "phasesSubtitle",
+        "memories",
+        "videos",
+        "phases",
+        "openWhenNotes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MediaAsset": {
+      "title": "MediaAsset",
+      "description": "Metadata document for a stored photo, longer video (up to ~75 MB / 225 chunks), or custom background audio track owned by the creator.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "mediaType": {
+          "type": "string",
+          "enum": ["image", "video", "audio"],
+          "maxLength": 16
+        },
+        "mimeType": { "type": "string", "maxLength": 100 },
+        "chunkCount": { "type": "integer" },
+        "totalLength": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerUid",
+        "mediaType",
+        "mimeType",
+        "chunkCount",
+        "totalLength",
+        "createdAt"
+      ]
+    },
+    "MediaChunk": {
+      "title": "MediaChunk",
+      "description": "Ordered slice of a photo, video, or audio data URI kept under 550 KB per Firestore document.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "index": { "type": "integer" },
+        "data": { "type": "string", "minLength": 1, "maxLength": 550000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "index", "data", "createdAt"]
+    },
+    "VisitorLog": {
+      "title": "VisitorLog",
+      "description": "Authenticated check-in record created when a recipient signs in to unlock and view the keepsake.",
+      "type": "object",
+      "properties": {
+        "visitorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "email": { "type": "string", "maxLength": 160 },
+        "visitCount": { "type": "integer" },
+        "firstSeenAt": { "type": "string", "format": "date-time" },
+        "lastSeenAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "visitorUid",
+        "displayName",
+        "email",
+        "visitCount",
+        "firstSeenAt",
+        "lastSeenAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/keepsakes/{keepsakeId}": {
+      "schema": { "$ref": "#/entities/Keepsake" },
+      "description": "Single keepsake document ('shared') storing text, structure, and media:// pointers."
+    },
+    "/keepsakes/{keepsakeId}/media/{mediaId}": {
+      "schema": { "$ref": "#/entities/MediaAsset" },
+      "description": "Owner-uploaded media asset metadata referenced by keepsake fields."
+    },
+    "/keepsakes/{keepsakeId}/media/{mediaId}/chunks/{chunkIndex}": {
+      "schema": { "$ref": "#/entities/MediaChunk" },
+      "description": "Chunked payload pieces belonging to a parent MediaAsset."
+    },
+    "/keepsakes/{keepsakeId}/visitors/{visitorId}": {
+      "schema": { "$ref": "#/entities/VisitorLog" },
+      "description": "Authenticated visitor check-in records readable only by the creator and the visitor themselves."
+    }
+  }
+}

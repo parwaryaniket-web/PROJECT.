@@ -1,0 +1,6 @@
+{
+  "name": "This Is For You — A Keepsake Letter",
+  "description": "A heartfelt keepsake website featuring a custom portrait cover, sweet handwritten lettering, and an interactive letter and memory gallery for a cherished friend.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
