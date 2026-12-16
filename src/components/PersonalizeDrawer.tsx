@@ -280,6 +280,38 @@ export function PersonalizeDrawer({
     }
   };
 
+  const handlePhaseVideoUpload = async (
+    index: number,
+    event: ChangeEvent<HTMLInputElement>,
+  ) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith('video/') && !/\.(mp4|mov|webm)$/i.test(file.name)) {
+      setUploadStatus('Please choose an MP4, MOV, or WebM video file.');
+      event.target.value = '';
+      return;
+    }
+    try {
+      const dataUrl = await readVideoFileForKeepsake(file, (msg) =>
+        setUploadStatus(msg),
+      );
+      const phases = data.phases ?? defaultData.phases ?? [];
+      const updated = phases.map((item, idx) =>
+        idx === index ? { ...item, videoDataUrl: dataUrl } : item,
+      );
+      onChange({ ...data, phases: updated });
+      setUploadStatus(`Phase ${index + 1} video updated. Click Save & Publish to keep it permanently.`);
+    } catch (err) {
+      setUploadStatus(
+        err instanceof Error
+          ? err.message
+          : 'Could not read the selected phase video.',
+      );
+    } finally {
+      event.target.value = '';
+    }
+  };
+
   const handleExport = async () => {
     setIsExporting(true);
     try {
@@ -1177,6 +1209,32 @@ export function PersonalizeDrawer({
                             <span>Delete Photo</span>
                           </button>
                         )}
+                        <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#FFF3E6] hover:bg-[#FCE6D4] border border-[#E8D5C4] text-xs font-medium text-[#1C1917] cursor-pointer whitespace-nowrap">
+                          <Upload className="w-3.5 h-3.5 text-[#9F1239]" aria-hidden="true" />
+                          <span>{phase.videoDataUrl ? 'Replace Video' : 'Add Video'}</span>
+                          <input
+                            type="file"
+                            accept="video/*,.mp4,.mov,.webm"
+                            onChange={(e) => handlePhaseVideoUpload(idx, e)}
+                            className="hidden"
+                          />
+                        </label>
+                        {phase.videoDataUrl && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const updated = currentPhases.map((item, i) =>
+                                i === idx ? { ...item, videoDataUrl: '' } : item,
+                              );
+                              onChange({ ...data, phases: updated });
+                              setUploadStatus(`Phase ${idx + 1} video deleted.`);
+                            }}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#FFF5F5] hover:bg-[#FFE4E6] border border-[#F5D0D0] text-xs font-medium text-[#9F1239] cursor-pointer whitespace-nowrap"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                            <span>Delete Video</span>
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={() => {
@@ -1195,12 +1253,23 @@ export function PersonalizeDrawer({
 
                     <div className="flex items-center gap-3">
                       <div className="w-20 aspect-[4/3] bg-[#F5F1E9] overflow-hidden shrink-0 border border-stone-200">
-                        <ResilientImage
-                          src={phase.photo}
-                          alt={phase.title}
-                          fallbackTitle="Photo"
-                          className="w-full h-full object-cover"
-                        />
+                        {phase.videoDataUrl ? (
+                          <video
+                            src={resolvePlayableMediaSrc(phase.videoDataUrl)}
+                            muted
+                            loop
+                            autoPlay
+                            playsInline
+                            className="w-full h-full object-cover"
+                          />
+                        ) : (
+                          <ResilientImage
+                            src={phase.photo}
+                            alt={phase.title}
+                            fallbackTitle="Photo"
+                            className="w-full h-full object-cover"
+                          />
+                        )}
                       </div>
                       <div className="flex-1 space-y-2">
                         <div className="grid grid-cols-2 gap-2">

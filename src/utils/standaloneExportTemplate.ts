@@ -49,6 +49,7 @@ export interface ResolvedExportPayload {
     periodLabel: string;
     story: string;
     photo: string;
+    videoDataUrl?: string;
     photoCaption: string;
     surpriseTitle?: string;
     surpriseMessage?: string;
@@ -1228,7 +1229,19 @@ export function buildStandaloneKeepsakeHtml(payload: ResolvedExportPayload): str
       const frame = document.createElement('figure');
       frame.className = 'phase-photo-card';
       frame.style.margin = '0';
-      if (p.photo) {
+      if (p.videoDataUrl) {
+        const video = document.createElement('video');
+        video.src = p.videoDataUrl;
+        video.muted = true;
+        video.loop = true;
+        video.autoplay = true;
+        video.playsInline = true;
+        video.controls = true;
+        video.style.width = '100%';
+        video.style.height = '100%';
+        video.style.objectFit = 'cover';
+        frame.appendChild(video);
+      } else if (p.photo) {
         const img = document.createElement('img');
         img.src = p.photo;
         img.alt = p.title || '';

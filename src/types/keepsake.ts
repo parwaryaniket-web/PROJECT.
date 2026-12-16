@@ -37,6 +37,7 @@ export interface StoryPhaseItem {
   periodLabel: string;
   story: string;
   photo: string;
+  videoDataUrl?: string;
   photoCaption: string;
   surpriseTitle?: string;
   surpriseMessage?: string;

@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import {
   Camera,
   Check,
+  Film,
   Gift,
   Heart,
   Image as ImageIcon,
@@ -12,7 +13,11 @@ import {
   X,
 } from 'lucide-react';
 import { StoryPhaseItem } from '../types/keepsake';
-import { compressImageFile } from '../utils/keepsakeHelpers';
+import {
+  compressImageFile,
+  readVideoFileForKeepsake,
+} from '../utils/keepsakeHelpers';
+import { resolvePlayableMediaSrc } from '../utils/videoPlayback';
 import { AnimatedAsciiPortrait } from './AnimatedAsciiPortrait';
 import { ResilientImage } from './ResilientImage';
 
@@ -88,6 +93,28 @@ export function PhaseStoryBlock({
     );
   };
 
+  const handleVideoUpload = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    setUploadFeedback(null);
+    if (!file.type.startsWith('video/') && !/\.(mp4|mov|webm)$/i.test(file.name)) {
+      setUploadFeedback('Please choose an MP4, MOV, or WebM video file.');
+      event.target.value = '';
+      return;
+    }
+    try {
+      const dataUrl = await readVideoFileForKeepsake(file, setUploadFeedback);
+      onUpdatePhase({ ...phase, videoDataUrl: dataUrl });
+      setUploadFeedback('Phase video updated.');
+    } catch (err) {
+      setUploadFeedback(
+        err instanceof Error ? err.message : 'Could not read that video.',
+      );
+    } finally {
+      event.target.value = '';
+    }
+  };
+
   const hasSurprise =
     showSurpriseAtEnd &&
     Boolean(
@@ -131,7 +158,20 @@ export function PhaseStoryBlock({
                 : 'lg:-rotate-[0.8deg] hover:rotate-0'
             }`}
           >
-            {phase.photo ? (
+            {phase.videoDataUrl ? (
+              <div className="relative block w-full aspect-[4/3] overflow-hidden bg-[#181513]">
+                <video
+                  key={phase.videoDataUrl}
+                  src={resolvePlayableMediaSrc(phase.videoDataUrl)}
+                  muted
+                  loop
+                  autoPlay
+                  playsInline
+                  controls
+                  className="w-full h-full object-cover"
+                />
+              </div>
+            ) : phase.photo ? (
               <button
                 type="button"
                 onClick={() =>
@@ -207,6 +247,29 @@ export function PhaseStoryBlock({
                       type="button"
                       onClick={() => handleDeletePhoto('photo')}
                       aria-label={`Delete photo for ${phase.title}`}
+                      className="inline-flex items-center justify-center min-w-[34px] min-h-[34px] px-2 py-1.5 rounded-lg bg-[#FFF5F5] hover:bg-[#FFE4E6] border border-[#F5D0D0] text-xs font-medium text-[#9F1239] cursor-pointer transition-colors"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                    </button>
+                  )}
+                  <label className="inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[34px] rounded-lg bg-[#FFF3E6] hover:bg-[#FCE6D4] border border-[#E8D5C4] text-xs font-medium text-[#1C1917] cursor-pointer transition-colors whitespace-nowrap">
+                    <Film className="w-3.5 h-3.5 text-[#9F1239]" aria-hidden="true" />
+                    <span>{phase.videoDataUrl ? 'Replace Video' : 'Add Video'}</span>
+                    <input
+                      type="file"
+                      accept="video/*,.mp4,.mov,.webm"
+                      onChange={handleVideoUpload}
+                      className="hidden"
+                    />
+                  </label>
+                  {phase.videoDataUrl && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onUpdatePhase({ ...phase, videoDataUrl: '' });
+                        setUploadFeedback('Phase video removed.');
+                      }}
+                      aria-label={`Delete video for ${phase.title}`}
                       className="inline-flex items-center justify-center min-w-[34px] min-h-[34px] px-2 py-1.5 rounded-lg bg-[#FFF5F5] hover:bg-[#FFE4E6] border border-[#F5D0D0] text-xs font-medium text-[#9F1239] cursor-pointer transition-colors"
                     >
                       <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />

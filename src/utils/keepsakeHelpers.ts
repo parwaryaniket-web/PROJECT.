@@ -59,6 +59,10 @@ export function saveKeepsake(data: KeepsakeData): void {
         ...v,
         videoDataUrl: omitLargeInlineMedia(v.videoDataUrl),
       })),
+      phases: (data.phases || []).map((phase) => ({
+        ...phase,
+        videoDataUrl: omitLargeInlineMedia(phase.videoDataUrl),
+      })),
     };
     localStorage.setItem(STORAGE_KEY, JSON.stringify(safeToSave));
   } catch {
