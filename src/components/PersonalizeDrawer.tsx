@@ -26,6 +26,7 @@ import {
 } from '../utils/keepsakeHelpers';
 import { resolvePlayableMediaSrc } from '../utils/videoPlayback';
 import { ResilientImage } from './ResilientImage';
+import { AudioUrlInput } from './AudioUrlInput';
 import { VideoUrlInput } from './VideoUrlInput';
 
 export type EditorTab =
@@ -1568,7 +1569,7 @@ export function PersonalizeDrawer({
                     }`}
                   >
                     <VolumeX className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                    <span>No Sound (Delete / Mute Background Music)</span>
+                    <span>Delete / Turn Off Default Music (No Sound)</span>
                   </button>
                 </div>
               </div>
@@ -1588,6 +1589,18 @@ export function PersonalizeDrawer({
                     Active track: {data.backgroundAudioName || 'Custom Uploaded Song'}
                   </p>
                 )}
+                <AudioUrlInput
+                  value={data.backgroundAudioUrl || ''}
+                  onApply={(url) => {
+                    onChange({
+                      ...data,
+                      backgroundAudioUrl: url,
+                      backgroundAudioName: 'Supabase Audio',
+                      defaultSoundMood: 'custom',
+                    });
+                    setUploadStatus('Supabase audio link added. Click Save & Publish to keep it permanently.');
+                  }}
+                />
                 <div className="flex flex-wrap items-center gap-3">
                   <label className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] text-xs font-medium text-white bg-[#9F1239] hover:bg-[#881337] rounded-lg cursor-pointer transition-colors whitespace-nowrap">
                     <Upload className="w-3.5 h-3.5" aria-hidden="true" />
