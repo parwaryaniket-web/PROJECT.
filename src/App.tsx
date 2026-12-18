@@ -12,14 +12,16 @@ import { OpeningState, ThreeBackground } from './components/ThreeBackground';
 import { TopBar } from './components/TopBar';
 import { DEFAULT_KEEPSAKE } from './data/defaultKeepsake';
 import { auth, googleProvider, isVerifiedCreator } from './firebase';
+import { loadKeepsakeFromCloud } from './services/keepsakeCloud';
 import {
   deleteVisitorLog,
-  loadKeepsakeFromCloud,
+  isSupabaseConfigured,
+  loadKeepsakeFromSupabase,
   loadVisitorLogs,
   recordVisitorCheckIn,
-  saveKeepsakeToCloud,
-  VisitorLogItem,
-} from './services/keepsakeCloud';
+  saveKeepsakeToSupabase,
+} from './services/supabaseKeepsake';
+import type { VisitorLogItem } from './services/supabaseKeepsake';
 import { KeepsakeData, KeepsakePage } from './types/keepsake';
 import {
   loadSavedKeepsake,
@@ -113,7 +115,25 @@ export default function App() {
     let active = true;
     void (async () => {
       try {
-        const res = await loadKeepsakeFromCloud();
+        let res: Awaited<ReturnType<typeof loadKeepsakeFromSupabase>>;
+        if (isSupabaseConfigured()) {
+          try {
+            res = await loadKeepsakeFromSupabase();
+          } catch (error) {
+            setCloudStatus(
+              error instanceof Error
+                ? `Supabase setup issue: ${error.message}`
+                : 'Could not connect to Supabase.',
+            );
+            res = await loadKeepsakeFromCloud();
+          }
+          if (!res.exists) {
+            const legacyRes = await loadKeepsakeFromCloud();
+            if (legacyRes.exists) res = legacyRes;
+          }
+        } else {
+          res = await loadKeepsakeFromCloud();
+        }
         if (!active) return;
         if (res.exists && res.data) {
           setHasPublishedCloudCopy(true);
@@ -136,7 +156,11 @@ export default function App() {
           void refreshVisitorLogs();
         }
       } catch {
-        // Keep current local/default keepsake if offline or unavailable
+        if (active && isOwner) {
+          setCloudStatus(
+            'Could not load cloud data. Check the Supabase setup and sign-in, then refresh.',
+          );
+        }
       }
     })();
     return () => {
@@ -491,9 +515,14 @@ export default function App() {
     setIsSavingToCloud(true);
     setCloudStatus('Saving keepsake to database...');
     try {
-      await saveKeepsakeToCloud(keepsake, currentUser.uid, (msg) => {
-        setCloudStatus(msg);
-      });
+      const savedKeepsake = await saveKeepsakeToSupabase(
+        keepsake,
+        currentUser.uid,
+        (msg) => {
+          setCloudStatus(msg);
+        },
+      );
+      setKeepsake(savedKeepsake);
       setHasPublishedCloudCopy(true);
       setHasUnsavedChanges(false);
       setCloudStatus('Saved & locked in cloud! Ready to share with your friend.');
