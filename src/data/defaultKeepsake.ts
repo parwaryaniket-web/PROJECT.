@@ -20,7 +20,8 @@ export const DEFAULT_KEEPSAKE: KeepsakeData = {
     'Some people arrive in our lives and quietly become the reason ordinary days feel worth remembering.',
   letterClosing: 'With all my gratitude,',
   stillLifeImage: '/src/assets/images/letter_botanical_stilllife_1796298839389.jpg',
-  stillLifeVideo: '',
+  stillLifeVideo:
+    'https://obxgtoociuioouitezjd.supabase.co/storage/v1/object/public/Projecther/polriod/1.mp4',
   backgroundAudioUrl: '',
   backgroundAudioName: '',
   defaultSoundMood: 'tu-jaane-na',
