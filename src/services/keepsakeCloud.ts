@@ -271,11 +271,8 @@ async function uploadDataUrlToCloud(
     );
   }
 
-  const chunks: string[] = [];
-  for (let offset = 0; offset < dataUrl.length; offset += CHUNK_SIZE) {
-    chunks.push(dataUrl.slice(offset, offset + CHUNK_SIZE));
-  }
-  if (chunks.length > MAX_CHUNKS) {
+  const chunkCount = Math.ceil(dataUrl.length / CHUNK_SIZE);
+  if (chunkCount > MAX_CHUNKS) {
     throw new Error(
       'One selected video or audio file exceeds the cloud chunk limit (~75 MB). Please use a smaller clip.',
     );
@@ -288,17 +285,17 @@ async function uploadDataUrlToCloud(
 
   try {
     // Batch small assets (photos & short clips <= 6 chunks) atomically; write large media sequentially under 10MB batch cap
-    if (chunks.length <= 6) {
+    if (chunkCount <= 6) {
       const batch = writeBatch(db);
       batch.set(metaDocRef, {
         ownerUid,
         mediaType,
         mimeType: parseMime(dataUrl),
-        chunkCount: chunks.length,
+        chunkCount,
         totalLength: dataUrl.length,
         createdAt: serverTimestamp(),
       });
-      chunks.forEach((chunkStr, idx) => {
+      for (let idx = 0; idx < chunkCount; idx += 1) {
         const chunkRef = doc(
           db,
           'keepsakes',
@@ -311,23 +308,23 @@ async function uploadDataUrlToCloud(
         batch.set(chunkRef, {
           ownerUid,
           index: idx,
-          data: chunkStr,
+          data: dataUrl.slice(idx * CHUNK_SIZE, (idx + 1) * CHUNK_SIZE),
           createdAt: serverTimestamp(),
         });
-      });
+      }
       await batch.commit();
     } else {
       await setDoc(metaDocRef, {
         ownerUid,
         mediaType,
         mimeType: parseMime(dataUrl),
-        chunkCount: chunks.length,
+        chunkCount,
         totalLength: dataUrl.length,
         createdAt: serverTimestamp(),
       });
-      for (let i = 0; i < chunks.length; i += 5) {
+      for (let i = 0; i < chunkCount; i += 5) {
         const sliceBatch = writeBatch(db);
-        const batchEnd = Math.min(i + 5, chunks.length);
+        const batchEnd = Math.min(i + 5, chunkCount);
         for (let j = i; j < batchEnd; j++) {
           const chunkRef = doc(
             db,
@@ -341,12 +338,12 @@ async function uploadDataUrlToCloud(
           sliceBatch.set(chunkRef, {
             ownerUid,
             index: j,
-            data: chunks[j],
+            data: dataUrl.slice(j * CHUNK_SIZE, (j + 1) * CHUNK_SIZE),
             createdAt: serverTimestamp(),
           });
         }
         await sliceBatch.commit();
-        onChunkProgress?.(batchEnd, chunks.length);
+        onChunkProgress?.(batchEnd, chunkCount);
       }
     }
   } catch (error) {
