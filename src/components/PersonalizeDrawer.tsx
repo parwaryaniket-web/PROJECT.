@@ -26,6 +26,7 @@ import {
 } from '../utils/keepsakeHelpers';
 import { resolvePlayableMediaSrc } from '../utils/videoPlayback';
 import { ResilientImage } from './ResilientImage';
+import { VideoUrlInput } from './VideoUrlInput';
 
 export type EditorTab =
   | 'cover'
@@ -691,6 +692,12 @@ export function PersonalizeDrawer({
                       </button>
                     )}
                   </div>
+                  <div className="mt-3">
+                    <VideoUrlInput
+                      value={data.stillLifeVideo || ''}
+                      onApply={(url) => onChange({ ...data, stillLifeVideo: url })}
+                    />
+                  </div>
                   {uploadStatus && (
                     <p className="mt-2 text-xs text-[#9F1239]">{uploadStatus}</p>
                   )}
@@ -1083,6 +1090,20 @@ export function PersonalizeDrawer({
                     </div>
                   </div>
 
+                  <VideoUrlInput
+                    value={videoItem.videoDataUrl}
+                    onApply={(url) => {
+                      const updated = data.videos.map((item, i) =>
+                        i === idx ? { ...item, videoDataUrl: url } : item,
+                      );
+                      onChange({
+                        ...data,
+                        videoDataUrl: idx === 0 ? '' : data.videoDataUrl,
+                        videos: updated,
+                      });
+                    }}
+                  />
+
                   <textarea
                     rows={2}
                     value={videoItem.caption}
@@ -1219,6 +1240,17 @@ export function PersonalizeDrawer({
                             className="hidden"
                           />
                         </label>
+                        <div className="w-full">
+                          <VideoUrlInput
+                            value={phase.videoDataUrl || ''}
+                            onApply={(url) => {
+                              const updated = currentPhases.map((item, i) =>
+                                i === idx ? { ...item, videoDataUrl: url } : item,
+                              );
+                              onChange({ ...data, phases: updated });
+                            }}
+                          />
+                        </div>
                         {phase.videoDataUrl && (
                           <button
                             type="button"

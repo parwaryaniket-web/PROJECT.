@@ -144,7 +144,7 @@ function buildSanitizedFirestorePayload(
     dateOrPlace: clampStr(v.dateOrPlace, 140),
     caption: clampStr(v.caption, 500),
     posterImage: clampStr(v.posterImage, 300),
-    videoDataUrl: clampStr(v.videoDataUrl, 300),
+    videoDataUrl: clampStr(v.videoDataUrl, 2048),
   }));
 
   const safePhases = (source.phases || []).slice(0, 12).map((p, idx) => ({
@@ -154,6 +154,7 @@ function buildSanitizedFirestorePayload(
     periodLabel: clampStr(p.periodLabel, 140),
     story: clampStr(p.story, 2500),
     photo: clampStr(p.photo, 300),
+    videoDataUrl: clampStr(p.videoDataUrl || '', 2048),
     photoCaption: clampStr(p.photoCaption, 240),
     surpriseTitle: clampStr(p.surpriseTitle || '', 160),
     surpriseMessage: clampStr(p.surpriseMessage || '', 1200),
@@ -182,7 +183,7 @@ function buildSanitizedFirestorePayload(
     letterPullQuote: clampStr(source.letterPullQuote, 360),
     letterClosing: clampStr(source.letterClosing, 120),
     stillLifeImage: clampStr(source.stillLifeImage, 300),
-    stillLifeVideo: clampStr(source.stillLifeVideo || '', 300),
+    stillLifeVideo: clampStr(source.stillLifeVideo || '', 2048),
     backgroundAudioUrl: clampStr(source.backgroundAudioUrl || '', 300),
     backgroundAudioName: clampStr(source.backgroundAudioName || '', 160),
     defaultSoundMood: validSoundMood(source.defaultSoundMood),
@@ -473,9 +474,14 @@ export async function saveKeepsakeToCloud(
   }
 
   const phasesWithRefs = await Promise.all(
-    (data.phases || []).map(async (p) => ({
+    (data.phases || []).map(async (p, idx) => ({
       ...p,
       photo: await normalizeField(p.photo, 'image'),
+      videoDataUrl: await normalizeField(
+        p.videoDataUrl,
+        'video',
+        `phase video ${idx + 1}`,
+      ),
       surprisePhoto: await normalizeField(p.surprisePhoto, 'image'),
     })),
   );
@@ -577,6 +583,9 @@ export async function loadKeepsakeFromCloud(): Promise<{
           story: typeof p.story === 'string' ? p.story : '',
           photo: await resolveMediaRefToDataUrl(
             typeof p.photo === 'string' ? p.photo : '',
+          ),
+          videoDataUrl: await resolveMediaRefToDataUrl(
+            typeof p.videoDataUrl === 'string' ? p.videoDataUrl : '',
           ),
           photoCaption: typeof p.photoCaption === 'string' ? p.photoCaption : '',
           surpriseTitle: typeof p.surpriseTitle === 'string' ? p.surpriseTitle : '',

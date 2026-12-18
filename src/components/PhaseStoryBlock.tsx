@@ -20,6 +20,7 @@ import {
 import { resolvePlayableMediaSrc } from '../utils/videoPlayback';
 import { AnimatedAsciiPortrait } from './AnimatedAsciiPortrait';
 import { ResilientImage } from './ResilientImage';
+import { VideoUrlInput } from './VideoUrlInput';
 
 interface PhaseStoryBlockProps {
   phase: StoryPhaseItem;
@@ -278,6 +279,14 @@ export function PhaseStoryBlock({
                 </div>
               )}
             </figcaption>
+            {canEdit && (
+              <div className="mt-3">
+                <VideoUrlInput
+                  value={phase.videoDataUrl || ''}
+                  onApply={(url) => onUpdatePhase({ ...phase, videoDataUrl: url })}
+                />
+              </div>
+            )}
             {uploadFeedback && (
               <p className="mt-2 text-xs text-[#9F1239]">{uploadFeedback}</p>
             )}
