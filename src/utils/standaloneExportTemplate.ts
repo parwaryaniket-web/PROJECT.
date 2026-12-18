@@ -927,7 +927,7 @@ export function buildStandaloneKeepsakeHtml(payload: ResolvedExportPayload): str
 
     // ---- 1. Romantic Web Audio Synth & Custom Background Song ----
     const AudioEngine = (() => {
-      let ctx = null, playing = false, timer = null, step = 0;
+      let ctx = null, playing = false, timer = null, step = 0, nextAt = 0, remainingDelay = 0;
       let customEl = DATA.backgroundAudioUrl ? new Audio(DATA.backgroundAudioUrl) : null;
       if (customEl) { customEl.loop = true; customEl.volume = 0.55; }
       let mood = (customEl ? 'custom' : (DATA.defaultSoundMood && DATA.defaultSoundMood !== 'custom' ? DATA.defaultSoundMood : 'tu-jaane-na'));
@@ -956,7 +956,25 @@ export function buildStandaloneKeepsakeHtml(payload: ResolvedExportPayload): str
         if (ctx && ctx.state === 'suspended') ctx.resume();
         return ctx;
       }
-      function clearT() { if (timer) { clearTimeout(timer); timer = null; } }
+      function clearT(preserveRemaining) {
+        if (timer) {
+          remainingDelay = preserveRemaining ? Math.max(0, nextAt - Date.now()) : 0;
+          clearTimeout(timer);
+          timer = null;
+          nextAt = 0;
+        } else if (!preserveRemaining) {
+          remainingDelay = 0;
+        }
+      }
+      function scheduleNextAfter(delay) {
+        nextAt = Date.now() + delay;
+        timer = setTimeout(() => {
+          timer = null;
+          nextAt = 0;
+          remainingDelay = 0;
+          scheduleNext();
+        }, delay);
+      }
       function noteAt(freq, startT, dur, vol, type) {
         const c = ensure(); if (!c) return;
         const o = c.createOscillator(), g = c.createGain(), f = c.createBiquadFilter();
@@ -979,7 +997,7 @@ export function buildStandaloneKeepsakeHtml(payload: ResolvedExportPayload): str
           bar.arp.forEach((freq, i) => noteAt(freq, now + i * beat, beat * 1.5, 0.032, 'sine'));
           bar.melody.forEach((n) => noteAt(n.f, now + n.b * beat, n.d * 1.3, 0.065, 'sine'));
           step++;
-          timer = setTimeout(scheduleNext, beat * 4 * 1000);
+          scheduleNextAfter(beat * 4 * 1000);
           return;
         }
         if (mood === 'serenade') {
@@ -987,16 +1005,17 @@ export function buildStandaloneKeepsakeHtml(payload: ResolvedExportPayload): str
           noteAt(notes[0], now, 2.4, 0.07, 'triangle');
           notes.slice(1).forEach((freq, i) => noteAt(freq, now + i * s, 1.4, 0.05, 'sine'));
           step++;
-          timer = setTimeout(scheduleNext, (notes.length - 1) * s * 1000 + 280);
+          scheduleNextAfter((notes.length - 1) * s * 1000 + 280);
           return;
         }
         const scale = mood === 'waltz' ? waltz : piano;
         noteAt(scale[step % scale.length], c.currentTime + 0.02, mood === 'waltz' ? 0.55 : 0.85, 0.06, mood === 'waltz' ? 'sine' : 'triangle');
         step++;
-        timer = setTimeout(scheduleNext, mood === 'waltz' ? 420 : 620);
+        scheduleNextAfter(mood === 'waltz' ? 420 : 620);
       }
       return {
         hasCustom() { return Boolean(customEl); },
+        isPlaying() { return playing; },
         getMood() { return mood; },
         setCustomUrl(url) {
           if (customEl) { customEl.pause(); customEl.src = ''; }
@@ -1020,14 +1039,43 @@ export function buildStandaloneKeepsakeHtml(payload: ResolvedExportPayload): str
         },
         start() {
           if (mood === 'none') return false;
-          if (mood === 'custom' && customEl) { clearT(); playing = true; customEl.play().catch(() => {}); return true; }
-          if (playing) return true;
-          if (!ensure()) return false;
-          playing = true;
-          scheduleNext();
+          return this.resume();
+        },
+        pause() {
+          if (!playing) return false;
+          playing = false;
+          clearT(true);
+          if (mood === 'custom' && customEl) customEl.pause();
+          else if (ctx && ctx.state === 'running') ctx.suspend();
           return true;
         },
-        stop() { playing = false; clearT(); if (customEl) customEl.pause(); },
+        resume() {
+          if (mood === 'none') return false;
+          if (playing) return true;
+          playing = true;
+          if (mood === 'custom' && customEl) { customEl.play().catch(() => {}); return true; }
+          const c = ensure();
+          if (!c) { playing = false; return false; }
+          const continuePlayback = () => {
+            if (!playing) return;
+            const delay = remainingDelay;
+            remainingDelay = 0;
+            if (delay > 0) scheduleNextAfter(delay);
+            else scheduleNext();
+          };
+          if (c.state === 'suspended') {
+            c.resume().then(continuePlayback).catch(() => { playing = false; });
+          } else {
+            continuePlayback();
+          }
+          return true;
+        },
+        stop() {
+          playing = false;
+          clearT();
+          if (customEl) customEl.pause();
+          if (ctx && ctx.state === 'running') ctx.suspend();
+        },
         toggle() {
           if (playing) { this.stop(); return false; }
           if (mood === 'none') mood = customEl ? 'custom' : 'tu-jaane-na';
@@ -1036,8 +1084,8 @@ export function buildStandaloneKeepsakeHtml(payload: ResolvedExportPayload): str
         setMood(m) {
           if (m === 'none') { mood = 'none'; this.stop(); return; }
           mood = (m === 'custom' && !customEl) ? 'tu-jaane-na' : m;
-          if (!playing) return;
           clearT();
+          if (!playing) return;
           if (mood === 'custom' && customEl) { customEl.play().catch(() => {}); }
           else { if (customEl) customEl.pause(); if (ensure()) scheduleNext(); }
         },
@@ -2296,12 +2344,56 @@ export function buildStandaloneKeepsakeHtml(payload: ResolvedExportPayload): str
     }
     syncActiveMoodUi();
 
-    musicBtn.addEventListener('click', () => { updateMusicUi(AudioEngine.toggle()); syncActiveMoodUi(); });
-    tjnBtn.addEventListener('click', () => { AudioEngine.setMood('tu-jaane-na'); if (AudioEngine.start()) updateMusicUi(true); syncActiveMoodUi(); });
-    waltzBtn.addEventListener('click', () => { AudioEngine.setMood('waltz'); if (AudioEngine.start()) updateMusicUi(true); syncActiveMoodUi(); });
-    pianoBtn.addEventListener('click', () => { AudioEngine.setMood('piano'); if (AudioEngine.start()) updateMusicUi(true); syncActiveMoodUi(); });
-    serenadeBtn.addEventListener('click', () => { AudioEngine.setMood('serenade'); if (AudioEngine.start()) updateMusicUi(true); syncActiveMoodUi(); });
-    customBtn.addEventListener('click', () => { AudioEngine.setMood('custom'); if (AudioEngine.start()) updateMusicUi(true); syncActiveMoodUi(); });
+    const activeAudioVideos = new Set();
+    let resumeBackgroundAfterVideo = false;
+    function untrackAudioVideo(video) {
+      if (!activeAudioVideos.delete(video)) return;
+      video.removeEventListener('pause', handleAudioVideoStopped);
+      video.removeEventListener('ended', handleAudioVideoStopped);
+      if (activeAudioVideos.size === 0 && resumeBackgroundAfterVideo) {
+        resumeBackgroundAfterVideo = false;
+        updateMusicUi(AudioEngine.resume());
+      }
+    }
+    function handleAudioVideoStopped(event) {
+      if (event.currentTarget instanceof HTMLVideoElement) untrackAudioVideo(event.currentTarget);
+    }
+    function trackAudioVideo(video) {
+      if (!video.controls || video.muted || activeAudioVideos.has(video)) return;
+      const isFirstVideo = activeAudioVideos.size === 0;
+      activeAudioVideos.add(video);
+      video.addEventListener('pause', handleAudioVideoStopped);
+      video.addEventListener('ended', handleAudioVideoStopped);
+      if (isFirstVideo) {
+        resumeBackgroundAfterVideo = AudioEngine.isPlaying();
+        if (resumeBackgroundAfterVideo) {
+          AudioEngine.pause();
+          updateMusicUi(false);
+        }
+      }
+    }
+    document.addEventListener('play', (event) => {
+      if (event.target instanceof HTMLVideoElement) trackAudioVideo(event.target);
+    }, true);
+    document.addEventListener('volumechange', (event) => {
+      if (!(event.target instanceof HTMLVideoElement)) return;
+      const video = event.target;
+      if (video.paused || video.muted) untrackAudioVideo(video);
+      else trackAudioVideo(video);
+    }, true);
+    const videoObserver = new MutationObserver(() => {
+      activeAudioVideos.forEach((video) => {
+        if (!video.isConnected || video.paused || video.muted) untrackAudioVideo(video);
+      });
+    });
+    videoObserver.observe(document.body, { childList: true, subtree: true });
+
+    musicBtn.addEventListener('click', () => { if (activeAudioVideos.size) return; updateMusicUi(AudioEngine.toggle()); syncActiveMoodUi(); });
+    tjnBtn.addEventListener('click', () => { if (activeAudioVideos.size) return; AudioEngine.setMood('tu-jaane-na'); if (AudioEngine.start()) updateMusicUi(true); syncActiveMoodUi(); });
+    waltzBtn.addEventListener('click', () => { if (activeAudioVideos.size) return; AudioEngine.setMood('waltz'); if (AudioEngine.start()) updateMusicUi(true); syncActiveMoodUi(); });
+    pianoBtn.addEventListener('click', () => { if (activeAudioVideos.size) return; AudioEngine.setMood('piano'); if (AudioEngine.start()) updateMusicUi(true); syncActiveMoodUi(); });
+    serenadeBtn.addEventListener('click', () => { if (activeAudioVideos.size) return; AudioEngine.setMood('serenade'); if (AudioEngine.start()) updateMusicUi(true); syncActiveMoodUi(); });
+    customBtn.addEventListener('click', () => { if (activeAudioVideos.size) return; AudioEngine.setMood('custom'); if (AudioEngine.start()) updateMusicUi(true); syncActiveMoodUi(); });
     deleteCustomBtn.addEventListener('click', () => {
       AudioEngine.removeCustom();
       customBtn.classList.add('hidden');
@@ -2318,6 +2410,7 @@ export function buildStandaloneKeepsakeHtml(payload: ResolvedExportPayload): str
     soundInput.addEventListener('change', (e) => {
       const file = e.target.files && e.target.files[0];
       if (!file) return;
+      if (activeAudioVideos.size) { e.target.value = ''; return; }
       const url = URL.createObjectURL(file);
       AudioEngine.setCustomUrl(url);
       customBtn.classList.remove('hidden');

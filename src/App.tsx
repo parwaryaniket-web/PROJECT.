@@ -78,6 +78,8 @@ export default function App() {
         ? keepsake.defaultSoundMood
         : 'tu-jaane-na',
   );
+  const playingVideosRef = useRef(new Set<HTMLVideoElement>());
+  const resumeMusicAfterVideoRef = useRef(false);
 
   useEffect(() => {
     hasUnsavedChangesRef.current = hasUnsavedChanges;
@@ -202,6 +204,84 @@ export default function App() {
       }
     }
   }, [keepsake.defaultSoundMood, keepsake.backgroundAudioUrl]);
+
+  useEffect(() => {
+    const trackedVideos = playingVideosRef.current;
+
+    const resumeMusicIfVideoPlaybackEnded = () => {
+      if (trackedVideos.size > 0 || !resumeMusicAfterVideoRef.current) return;
+      resumeMusicAfterVideoRef.current = false;
+      setIsMusicPlaying(romanticAudio.resume());
+    };
+
+    const untrackVideo = (video: HTMLVideoElement) => {
+      if (!trackedVideos.delete(video)) return;
+      video.removeEventListener('pause', handleVideoStopped);
+      video.removeEventListener('ended', handleVideoStopped);
+      resumeMusicIfVideoPlaybackEnded();
+    };
+
+    const handleVideoStopped = (event: Event) => {
+      if (event.currentTarget instanceof HTMLVideoElement) {
+        untrackVideo(event.currentTarget);
+      }
+    };
+
+    const trackVideo = (video: HTMLVideoElement) => {
+      if (!video.controls || video.muted || trackedVideos.has(video)) return;
+
+      const isFirstVideo = trackedVideos.size === 0;
+      trackedVideos.add(video);
+      video.addEventListener('pause', handleVideoStopped);
+      video.addEventListener('ended', handleVideoStopped);
+
+      if (isFirstVideo) {
+        resumeMusicAfterVideoRef.current = romanticAudio.getIsPlaying();
+        if (resumeMusicAfterVideoRef.current) {
+          romanticAudio.pause();
+          setIsMusicPlaying(false);
+        }
+      }
+    };
+
+    const handleVideoPlay = (event: Event) => {
+      if (event.target instanceof HTMLVideoElement) {
+        trackVideo(event.target);
+      }
+    };
+
+    const handleVideoVolumeChange = (event: Event) => {
+      if (!(event.target instanceof HTMLVideoElement)) return;
+      const video = event.target;
+      if (video.paused || video.muted) {
+        untrackVideo(video);
+      } else {
+        trackVideo(video);
+      }
+    };
+
+    document.addEventListener('play', handleVideoPlay, true);
+    document.addEventListener('volumechange', handleVideoVolumeChange, true);
+    const observer = new MutationObserver(() => {
+      trackedVideos.forEach((video) => {
+        if (!video.isConnected || video.paused || video.muted) {
+          untrackVideo(video);
+        }
+      });
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+
+    return () => {
+      observer.disconnect();
+      document.removeEventListener('play', handleVideoPlay, true);
+      document.removeEventListener('volumechange', handleVideoVolumeChange, true);
+      trackedVideos.forEach((video) => {
+        video.removeEventListener('pause', handleVideoStopped);
+        video.removeEventListener('ended', handleVideoStopped);
+      });
+      trackedVideos.clear();
+    };
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -360,6 +440,7 @@ export default function App() {
   );
 
   const handleToggleMusic = () => {
+    if (playingVideosRef.current.size > 0) return;
     if (musicMood === 'none') {
       const nextMood: MusicMood = keepsake.backgroundAudioUrl ? 'custom' : 'tu-jaane-na';
       setMusicMood(nextMood);
@@ -392,7 +473,7 @@ export default function App() {
     if (mood !== 'custom' && isOwner) {
       applyOwnerKeepsakeUpdate((prev) => ({ ...prev, defaultSoundMood: mood }));
     }
-    if (!isMusicPlaying) {
+    if (!isMusicPlaying && playingVideosRef.current.size === 0) {
       const started = romanticAudio.start();
       if (started) setIsMusicPlaying(true);
     }
@@ -415,7 +496,8 @@ export default function App() {
         backgroundAudioName: file.name,
         defaultSoundMood: 'custom',
       }));
-      const started = romanticAudio.start();
+      const started =
+        playingVideosRef.current.size === 0 && romanticAudio.start();
       if (started) setIsMusicPlaying(true);
     } catch (err) {
       setCloudStatus(

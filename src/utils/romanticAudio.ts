@@ -5,6 +5,8 @@ class RomanticAudioEngine {
   private masterGain: GainNode | null = null;
   private delayNode: DelayNode | null = null;
   private timerId: number | null = null;
+  private nextBarAtMs = 0;
+  private remainingBarDelayMs = 0;
   private step = 0;
   private isPlaying = false;
   private mood: MusicMood = 'tu-jaane-na';
@@ -49,11 +51,27 @@ class RomanticAudioEngine {
     return this.ctx;
   }
 
-  private clearSynthTimer(): void {
+  private clearSynthTimer(preserveRemainingDelay = false): void {
     if (this.timerId !== null) {
+      this.remainingBarDelayMs = preserveRemainingDelay
+        ? Math.max(0, this.nextBarAtMs - Date.now())
+        : 0;
       window.clearTimeout(this.timerId);
       this.timerId = null;
+      this.nextBarAtMs = 0;
+    } else if (!preserveRemainingDelay) {
+      this.remainingBarDelayMs = 0;
     }
+  }
+
+  private scheduleNextBarAfter(delayMs: number): void {
+    this.nextBarAtMs = Date.now() + delayMs;
+    this.timerId = window.setTimeout(() => {
+      this.timerId = null;
+      this.nextBarAtMs = 0;
+      this.remainingBarDelayMs = 0;
+      this.scheduleNextBar();
+    }, delayMs);
   }
 
   public setCustomAudioUrl(url: string): void {
@@ -104,9 +122,9 @@ class RomanticAudioEngine {
       this.mood = mood;
     }
 
+    this.clearSynthTimer();
     if (!this.isPlaying) return;
 
-    this.clearSynthTimer();
     if (this.mood === 'custom' && this.customAudioEl) {
       void this.customAudioEl.play().catch(() => {});
     } else {
@@ -132,19 +150,52 @@ class RomanticAudioEngine {
       return false;
     }
 
+    return this.resume();
+  }
+
+  public pause(): boolean {
+    if (!this.isPlaying) return false;
+    this.clearSynthTimer(true);
+    this.isPlaying = false;
     if (this.mood === 'custom' && this.customAudioEl) {
-      this.clearSynthTimer();
-      this.isPlaying = true;
+      this.customAudioEl.pause();
+    } else if (this.ctx?.state === 'running') {
+      void this.ctx.suspend();
+    }
+    return true;
+  }
+
+  public resume(): boolean {
+    if (this.mood === 'none') return false;
+    if (this.isPlaying) return true;
+
+    this.isPlaying = true;
+    if (this.mood === 'custom' && this.customAudioEl) {
       void this.customAudioEl.play().catch(() => {});
       return true;
     }
 
     const ctx = this.ensureContext();
-    if (!ctx) return false;
-    if (this.isPlaying) return true;
+    if (!ctx) {
+      this.isPlaying = false;
+      return false;
+    }
 
-    this.isPlaying = true;
-    this.scheduleNextBar();
+    const continuePlayback = () => {
+      if (!this.isPlaying) return;
+      const delay = this.remainingBarDelayMs;
+      this.remainingBarDelayMs = 0;
+      if (delay > 0) this.scheduleNextBarAfter(delay);
+      else this.scheduleNextBar();
+    };
+
+    if (ctx.state === 'suspended') {
+      void ctx.resume().then(continuePlayback).catch(() => {
+        this.isPlaying = false;
+      });
+    } else {
+      continuePlayback();
+    }
     return true;
   }
 
@@ -344,7 +395,7 @@ class RomanticAudioEngine {
 
     if (this.mood === 'tu-jaane-na') {
       const barMs = this.scheduleTuJaaneNaBar(now);
-      this.timerId = window.setTimeout(() => this.scheduleNextBar(), barMs);
+      this.scheduleNextBarAfter(barMs);
       return;
     }
 
@@ -363,10 +414,7 @@ class RomanticAudioEngine {
         this.playTone(freq, now + i * stepSec, 1.4, 0.085, 'sine');
       });
       this.step += 1;
-      this.timerId = window.setTimeout(
-        () => this.scheduleNextBar(),
-        (notes.length - 1) * stepSec * 1000 + 280,
-      );
+      this.scheduleNextBarAfter((notes.length - 1) * stepSec * 1000 + 280);
       return;
     }
 
@@ -403,7 +451,7 @@ class RomanticAudioEngine {
 
     this.step += 1;
     const barMs = beatDur * pattern.length * 0.52 * 1000;
-    this.timerId = window.setTimeout(() => this.scheduleNextBar(), barMs);
+    this.scheduleNextBarAfter(barMs);
   }
 
   public playHeartChime(): void {
