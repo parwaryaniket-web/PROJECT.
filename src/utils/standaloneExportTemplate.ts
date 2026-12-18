@@ -526,7 +526,9 @@ export function buildStandaloneKeepsakeHtml(payload: ResolvedExportPayload): str
     background: #fff; border: 1px solid #E8D5C4; padding: 14px; text-align: left; cursor: pointer; transition: border-color 0.2s ease;
   }
   .memory-card:hover { border-color: #9F1239; }
-  .memory-card img { width: 100%; aspect-ratio: 4/3; object-fit: cover; display: block; margin-bottom: 12px; }
+  .memory-card img, .memory-card video { width: 100%; aspect-ratio: 4/3; display: block; margin-bottom: 12px; }
+  .memory-card img { object-fit: cover; }
+  .memory-card video { object-fit: contain; background: #1C1917; }
 
   .notes-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 18px; margin-top: 24px; }
   .note-card {
@@ -1200,18 +1202,30 @@ export function buildStandaloneKeepsakeHtml(payload: ResolvedExportPayload): str
     // Render Separate Photo Memories Grid
     const memGrid = document.getElementById('memories-grid');
     if (!DATA.memories || DATA.memories.length === 0) {
-      memGrid.innerHTML = '<div style="grid-column:1/-1;background:#fff;border:1px dashed #D6BFA9;padding:32px;text-align:center;color:#57534E;">No photos in this gallery.</div>';
+      memGrid.innerHTML = '<div style="grid-column:1/-1;background:#fff;border:1px dashed #D6BFA9;padding:32px;text-align:center;color:#57534E;">No memories in this gallery.</div>';
     } else {
       DATA.memories.forEach((m, idx) => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'memory-card';
-        btn.innerHTML = (m.image ? '<img src="' + m.image + '" alt="" />' : '<div style="width:100%;aspect-ratio:4/3;background:#F5F1E9;margin-bottom:12px;"></div>') +
+        const card = document.createElement(m.videoDataUrl ? 'article' : 'button');
+        if (card instanceof HTMLButtonElement) card.type = 'button';
+        card.className = 'memory-card';
+        card.innerHTML =
           '<div style="font-size:12px;color:#78716C;margin-bottom:4px;">' + m.dateOrPlace.replace(/</g, '&lt;') + '</div>' +
           '<div class="serif" style="font-size:22px;font-weight:500;margin-bottom:6px;">' + m.title.replace(/</g, '&lt;') + '</div>' +
           '<div style="font-size:13.5px;color:#57534E;">' + m.caption.replace(/</g, '&lt;') + '</div>';
-        btn.addEventListener('click', () => askStickerPrompt(() => openFullscreen(idx, 'photo')));
-        memGrid.appendChild(btn);
+        const media = document.createElement(m.videoDataUrl ? 'video' : 'img');
+        if (media instanceof HTMLVideoElement) {
+          media.src = m.videoDataUrl;
+          media.controls = true;
+          media.playsInline = true;
+          media.preload = 'metadata';
+          media.setAttribute('aria-label', m.title);
+        } else {
+          media.src = m.image || '';
+          media.alt = m.title;
+          card.addEventListener('click', () => askStickerPrompt(() => openFullscreen(idx, 'photo')));
+        }
+        card.insertBefore(media, card.firstChild);
+        memGrid.appendChild(card);
       });
     }
 
@@ -2217,7 +2231,7 @@ export function buildStandaloneKeepsakeHtml(payload: ResolvedExportPayload): str
       document.getElementById('fs-meta').textContent = item.dateOrPlace || item.periodLabel || '';
       document.getElementById('fs-title').textContent = item.title;
       document.getElementById('fs-counter').textContent = (fsIdx + 1) + ' / ' + list.length;
-      if (fsKind === 'video' && item.videoDataUrl) {
+      if ((fsKind === 'video' || fsKind === 'photo') && item.videoDataUrl) {
         fsStage.innerHTML = '<video src="' + item.videoDataUrl + '" autoplay playsinline loop controls style="width:100%;height:100%;object-fit:contain;"></video>';
       } else {
         const imgSrc = item.posterImage || item.image || item.photo;

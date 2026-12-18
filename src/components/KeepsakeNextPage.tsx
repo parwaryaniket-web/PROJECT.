@@ -403,45 +403,68 @@ export function KeepsakeNextPage({
               </h2>
             </div>
             <p className="text-sm text-[#57534E] max-w-sm">
-              Tap any photograph below to view the memory up close.
+              Play a video or tap any photograph to revisit the memory.
             </p>
           </div>
 
           {data.memories.length === 0 ? (
             <div className="bg-white border border-dashed border-[#D6BFA9] p-10 text-center">
               <p className="font-serif italic text-2xl text-[#1C1917] mb-1.5">
-                No photos in this gallery yet
+                No memories in this gallery yet
               </p>
               <p className="text-sm text-[#57534E]">
                 {isOwner
-                  ? 'Open Creator Studio below to upload favorite photos.'
+                  ? 'Open Creator Studio below to add favorite photos or video links.'
                   : 'Favorite moments will appear here once added by the creator.'}
               </p>
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8">
-              {data.memories.map((memory) => (
-                <button
-                  key={memory.id}
-                  type="button"
-                  onClick={() => onRequestPrompt(() => setSelectedMemory(memory))}
-                  className="group text-left bg-white p-3.5 sm:p-4 border border-[#E8D5C4] hover:border-[#D6BFA9] transition-all duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9F1239]"
-                >
-                  <div className="aspect-[4/3] w-full overflow-hidden bg-[#F5F1E9] mb-4">
-                    <ResilientImage
-                      src={memory.image}
-                      alt={memory.title}
-                      fallbackTitle={memory.title}
-                      className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-                    />
-                  </div>
-                  <p className="text-xs text-[#78716C] mb-1.5">{memory.dateOrPlace}</p>
-                  <h3 className="font-serif text-2xl font-medium text-[#1C1917] group-hover:text-[#9F1239] transition-colors mb-2">
-                    {memory.title}
-                  </h3>
-                  <p className="text-sm leading-relaxed text-[#57534E]">{memory.caption}</p>
-                </button>
-              ))}
+              {data.memories.map((memory) =>
+                memory.videoDataUrl ? (
+                  <article
+                    key={memory.id}
+                    className="bg-white p-3.5 sm:p-4 border border-[#E8D5C4]"
+                  >
+                    <div className="aspect-[4/3] w-full overflow-hidden bg-[#1C1917] mb-4">
+                      <video
+                        src={resolvePlayableMediaSrc(memory.videoDataUrl)}
+                        controls
+                        playsInline
+                        preload="metadata"
+                        aria-label={memory.title}
+                        className="w-full h-full object-contain"
+                      />
+                    </div>
+                    <p className="text-xs text-[#78716C] mb-1.5">{memory.dateOrPlace}</p>
+                    <h3 className="font-serif text-2xl font-medium text-[#1C1917] mb-2">
+                      {memory.title}
+                    </h3>
+                    <p className="text-sm leading-relaxed text-[#57534E]">{memory.caption}</p>
+                  </article>
+                ) : (
+                  <button
+                    key={memory.id}
+                    type="button"
+                    onClick={() => onRequestPrompt(() => setSelectedMemory(memory))}
+                    className="group text-left bg-white p-3.5 sm:p-4 border border-[#E8D5C4] hover:border-[#D6BFA9] transition-all duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9F1239]"
+                  >
+                    <div className="aspect-[4/3] w-full overflow-hidden bg-[#F5F1E9] mb-4">
+                      <ResilientImage
+                        src={memory.image}
+                        alt={memory.title}
+                        fallbackTitle={memory.title}
+                        className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                      />
+                    </div>
+                    <p className="text-xs text-[#78716C] mb-1.5">{memory.dateOrPlace}</p>
+                    <h3 className="font-serif text-2xl font-medium text-[#1C1917] group-hover:text-[#9F1239] transition-colors mb-2">
+                      {memory.title}
+                    </h3>
+                    <p className="text-sm leading-relaxed text-[#57534E]">{memory.caption}</p>
+                  </button>
+                ),
+              )}
             </div>
           )}
         </div>

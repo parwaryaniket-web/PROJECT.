@@ -340,14 +340,17 @@ export async function downloadStandaloneKeepsake(data: KeepsakeData): Promise<vo
 
   const resolvedMemories = await Promise.all(
     data.memories.map(async (memory) => {
-      const imageSrc = await resolveMediaAsDataUrl(memory.image);
+      const [imageSrc, videoSrc] = await Promise.all([
+        resolveMediaAsDataUrl(memory.image),
+        resolveMediaAsDataUrl(memory.videoDataUrl),
+      ]);
       return {
         id: memory.id,
         title: memory.title,
         dateOrPlace: memory.dateOrPlace,
         caption: memory.caption,
         image: imageSrc,
-        videoDataUrl: '',
+        videoDataUrl: videoSrc,
       };
     }),
   );

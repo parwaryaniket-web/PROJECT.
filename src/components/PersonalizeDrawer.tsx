@@ -779,7 +779,7 @@ export function PersonalizeDrawer({
                   </span>
                 </div>
                 <p className="text-xs text-[#78716C]">
-                  Add and arrange your favorite photos here. These appear strictly in the Photo Memories gallery.
+                  Add photos and paste public Supabase video links here. They appear in the Photo Gallery.
                 </p>
                 {uploadStatus && (
                   <p className="text-xs text-[#9F1239]">{uploadStatus}</p>
@@ -788,9 +788,9 @@ export function PersonalizeDrawer({
 
               {data.memories.length === 0 && (
                 <div className="p-6 bg-white border border-dashed border-stone-300 text-center space-y-1.5">
-                  <p className="text-sm font-medium text-[#1C1917]">No photos added</p>
+                  <p className="text-sm font-medium text-[#1C1917]">No memories added</p>
                   <p className="text-xs text-[#78716C]">
-                    Tap &ldquo;Add Another Photo&rdquo; below whenever you want to add pictures.
+                    Add a photo memory, then optionally attach a public Supabase video link.
                   </p>
                 </div>
               )}
@@ -802,7 +802,7 @@ export function PersonalizeDrawer({
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-xs font-medium text-[#78716C]">
-                      Photo {String(idx + 1).padStart(2, '0')}
+                      Memory {String(idx + 1).padStart(2, '0')}
                     </span>
                     <div className="flex items-center gap-2">
                       <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#9F1239] hover:bg-[#881337] text-xs font-medium text-white cursor-pointer whitespace-nowrap">
@@ -820,9 +820,9 @@ export function PersonalizeDrawer({
                         onClick={() => {
                           const updated = data.memories.filter((_, i) => i !== idx);
                           onChange({ ...data, memories: updated });
-                          setUploadStatus('Photo deleted.');
+                          setUploadStatus('Memory deleted.');
                         }}
-                        aria-label={`Delete photo ${idx + 1}`}
+                        aria-label={`Delete memory ${idx + 1}`}
                         className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#FFF5F5] hover:bg-[#FFE4E6] border border-[#F5D0D0] text-xs font-medium text-[#9F1239] cursor-pointer whitespace-nowrap"
                       >
                         <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
@@ -850,7 +850,7 @@ export function PersonalizeDrawer({
                           );
                           onChange({ ...data, memories: updated });
                         }}
-                        placeholder="Photo title"
+                        placeholder="Memory title"
                         className="w-full px-3 py-2 text-base sm:text-sm bg-[#FBF9F5] border border-stone-300 rounded-lg focus:outline-2 focus:outline-[#9F1239]"
                       />
                       <input
@@ -868,6 +868,44 @@ export function PersonalizeDrawer({
                     </div>
                   </div>
 
+                  <div className="space-y-2">
+                    <VideoUrlInput
+                      value={memory.videoDataUrl || ''}
+                      onApply={(url) => {
+                        const updated = data.memories.map((item, i) =>
+                          i === idx ? { ...item, videoDataUrl: url } : item,
+                        );
+                        onChange({ ...data, memories: updated });
+                      }}
+                    />
+                    {memory.videoDataUrl && (
+                      <div className="space-y-2">
+                        <video
+                          src={resolvePlayableMediaSrc(memory.videoDataUrl)}
+                          controls
+                          playsInline
+                          preload="metadata"
+                          aria-label={`Preview video for memory ${idx + 1}`}
+                          className="w-full max-h-48 bg-stone-950"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const updated = data.memories.map((item, i) =>
+                              i === idx ? { ...item, videoDataUrl: '' } : item,
+                            );
+                            onChange({ ...data, memories: updated });
+                            setUploadStatus('Video link removed.');
+                          }}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-[#9F1239] bg-[#FFF5F5] hover:bg-[#FFE4E6] border border-[#F5D0D0] rounded-lg"
+                        >
+                          <X className="w-3.5 h-3.5" aria-hidden="true" />
+                          <span>Remove video link</span>
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
                   <textarea
                     rows={2}
                     value={memory.caption}
@@ -877,7 +915,7 @@ export function PersonalizeDrawer({
                       );
                       onChange({ ...data, memories: updated });
                     }}
-                    placeholder="Photo story or caption"
+                    placeholder="Memory story or caption"
                     className="w-full px-3 py-2 text-base sm:text-sm bg-[#FBF9F5] border border-stone-300 rounded-lg focus:outline-2 focus:outline-[#9F1239]"
                   />
                 </div>
@@ -906,7 +944,7 @@ export function PersonalizeDrawer({
                 className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 min-h-[46px] text-xs font-medium text-[#9F1239] bg-white hover:bg-[#FFF5F5] border border-dashed border-[#D6BFA9] rounded-lg transition-colors cursor-pointer"
               >
                 <Plus className="w-4 h-4" aria-hidden="true" />
-                <span>Add Another Photo</span>
+                <span>Add Another Photo or Video Memory</span>
               </button>
             </div>
           )}
