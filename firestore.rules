@@ -43,7 +43,7 @@ service cloud.firestore {
         'letterGreeting', 'letterParagraphs', 'letterPullQuote', 'letterClosing',
         'stillLifeImage', 'stillLifeVideo', 'backgroundAudioUrl', 'backgroundAudioName',
         'defaultSoundMood', 'videoTitle', 'videoCaption', 'scrapbookButtonLabel', 'scrapbookQuote',
-        'stickerQuestion', 'stickerSubtext', 'closingQuestion', 'phasesTitle', 'phasesSubtitle',
+        'stickerQuestion', 'stickerSubtext', 'closingQuestionLabel', 'closingQuestion', 'phasesTitle', 'phasesSubtitle',
         'openWhenNotesEyebrow', 'openWhenNotesTitle',
         'memories', 'videos', 'phases', 'openWhenNotes', 'createdAt', 'updatedAt'
       ]) &&
@@ -53,7 +53,7 @@ service cloud.firestore {
         'letterGreeting', 'letterParagraphs', 'letterPullQuote', 'letterClosing',
         'stillLifeImage', 'stillLifeVideo', 'backgroundAudioUrl', 'backgroundAudioName',
         'defaultSoundMood', 'videoTitle', 'videoCaption', 'scrapbookButtonLabel', 'scrapbookQuote',
-        'stickerQuestion', 'stickerSubtext', 'closingQuestion', 'phasesTitle', 'phasesSubtitle',
+        'stickerQuestion', 'stickerSubtext', 'closingQuestionLabel', 'closingQuestion', 'phasesTitle', 'phasesSubtitle',
         'openWhenNotesEyebrow', 'openWhenNotesTitle',
         'memories', 'videos', 'phases', 'openWhenNotes', 'createdAt', 'updatedAt'
       ]) &&
@@ -83,6 +83,7 @@ service cloud.firestore {
       isStr(data.scrapbookQuote, 360) &&
       isStr(data.stickerQuestion, 160) &&
       isStr(data.stickerSubtext, 200) &&
+      isStr(data.closingQuestionLabel, 120) &&
       isStr(data.closingQuestion, 240) &&
       isStr(data.phasesTitle, 160) &&
       isStr(data.phasesSubtitle, 400) &&
@@ -153,7 +154,7 @@ service cloud.firestore {
         'letterGreeting', 'letterParagraphs', 'letterPullQuote', 'letterClosing',
         'stillLifeImage', 'stillLifeVideo', 'backgroundAudioUrl', 'backgroundAudioName',
         'defaultSoundMood', 'videoTitle', 'videoCaption', 'scrapbookButtonLabel', 'scrapbookQuote',
-        'stickerQuestion', 'stickerSubtext', 'closingQuestion', 'phasesTitle', 'phasesSubtitle',
+        'stickerQuestion', 'stickerSubtext', 'closingQuestionLabel', 'closingQuestion', 'phasesTitle', 'phasesSubtitle',
         'openWhenNotesEyebrow', 'openWhenNotesTitle',
         'memories', 'videos', 'phases', 'openWhenNotes', 'updatedAt'
       ]);

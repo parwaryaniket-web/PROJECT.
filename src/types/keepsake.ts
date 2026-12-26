@@ -71,6 +71,7 @@ export interface KeepsakeData {
   scrapbookQuote: string;
   stickerQuestion: string;
   stickerSubtext: string;
+  closingQuestionLabel: string;
   closingQuestion: string;
   memories: MemoryItem[];
   videos: VideoMemoryItem[];

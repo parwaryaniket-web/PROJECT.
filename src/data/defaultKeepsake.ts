@@ -32,6 +32,7 @@ export const DEFAULT_KEEPSAKE: KeepsakeData = {
   scrapbookQuote: '“Here is to every laugh, every quiet coffee, and all the memories still waiting for us.”',
   stickerQuestion: 'Do you love me? 🤗',
   stickerSubtext: 'Always yours, with all my heart',
+  closingQuestionLabel: 'One last question',
   closingQuestion: 'Will you keep making beautiful memories with me?',
   memories: [
     {

@@ -813,7 +813,7 @@ export function KeepsakeNextPage({
 
       <section
         id="closing-question"
-        aria-label="One last question"
+        aria-label={data.closingQuestionLabel || DEFAULT_KEEPSAKE.closingQuestionLabel}
         className="max-w-6xl mx-auto px-4 sm:px-6 py-8"
       >
         <div className="bg-[#FFFDF9]/92 border border-[#E8D5C4] p-5 sm:p-8 shadow-[0_24px_60px_-18px_rgba(120,65,45,0.1)]">
@@ -824,7 +824,7 @@ export function KeepsakeNextPage({
             className="w-full text-left p-5 sm:p-6 bg-[#FFF3E6] hover:bg-[#FCE6D4] border border-[#E8D5C4] rounded-xl transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9F1239]"
           >
             <span className="block text-xs font-medium tracking-wider uppercase text-[#9F1239] mb-1">
-              One last question
+              {data.closingQuestionLabel || DEFAULT_KEEPSAKE.closingQuestionLabel}
             </span>
             <span className="font-serif text-xl sm:text-2xl font-medium text-[#1C1917]">
               {isClosingQuestionOpen

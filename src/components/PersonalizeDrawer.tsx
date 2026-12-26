@@ -1678,6 +1678,20 @@ export function PersonalizeDrawer({
               </label>
               <label className="block p-4 bg-white border border-stone-200">
                 <span className="block text-xs font-medium text-[#78716C] mb-1">
+                  End-of-Keepsake Question Label
+                </span>
+                <input
+                  type="text"
+                  value={data.closingQuestionLabel}
+                  onChange={(e) =>
+                    onChange({ ...data, closingQuestionLabel: e.target.value })
+                  }
+                  placeholder="One last question"
+                  className="w-full px-3 py-2 text-base sm:text-sm bg-[#FBF9F5] border border-stone-300 rounded-lg focus:outline-2 focus:outline-[#9F1239]"
+                />
+              </label>
+              <label className="block p-4 bg-white border border-stone-200">
+                <span className="block text-xs font-medium text-[#78716C] mb-1">
                   End-of-Keepsake Question
                 </span>
                 <input
