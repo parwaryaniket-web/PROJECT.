@@ -521,7 +521,8 @@ export function KeepsakeNextPage({
           >
             <div className="max-w-2xl mb-6 sm:mb-8">
               <p className="text-xs font-medium tracking-wider uppercase text-[#78716C] mb-2">
-                Open Anytime · Little Reminders
+                {data.openWhenNotesEyebrow ||
+                  DEFAULT_KEEPSAKE.openWhenNotesEyebrow}
               </p>
               <h2 className="font-serif text-3xl sm:text-4xl font-medium text-[#1C1917] mb-2">
                 {data.openWhenNotesTitle ||

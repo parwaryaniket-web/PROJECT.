@@ -126,6 +126,7 @@ export const DEFAULT_KEEPSAKE: KeepsakeData = {
       surprisePhoto: '/src/assets/images/cover_portrait_keepsake_1796298838342.jpg',
     },
   ],
+  openWhenNotesEyebrow: 'Open Anytime · Little Reminders',
   openWhenNotesTitle: 'Four small notes for different days',
   openWhenNotes: [
     {

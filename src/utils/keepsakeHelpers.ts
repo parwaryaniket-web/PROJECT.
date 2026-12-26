@@ -414,6 +414,8 @@ export async function downloadStandaloneKeepsake(data: KeepsakeData): Promise<vo
     videos: resolvedVideos,
     phasesTitle: data.phasesTitle || 'Three Phases of Our Story',
     phasesSubtitle: data.phasesSubtitle || '',
+    openWhenNotesEyebrow:
+      data.openWhenNotesEyebrow || 'Open Anytime · Little Reminders',
     openWhenNotesTitle:
       data.openWhenNotesTitle || 'Four small notes for different days',
     phases: resolvedPhases,

@@ -44,7 +44,7 @@ service cloud.firestore {
         'stillLifeImage', 'stillLifeVideo', 'backgroundAudioUrl', 'backgroundAudioName',
         'defaultSoundMood', 'videoTitle', 'videoCaption', 'scrapbookButtonLabel', 'scrapbookQuote',
         'stickerQuestion', 'stickerSubtext', 'phasesTitle', 'phasesSubtitle',
-        'openWhenNotesTitle',
+        'openWhenNotesEyebrow', 'openWhenNotesTitle',
         'memories', 'videos', 'phases', 'openWhenNotes', 'createdAt', 'updatedAt'
       ]) &&
       data.keys().hasOnly([
@@ -54,7 +54,7 @@ service cloud.firestore {
         'stillLifeImage', 'stillLifeVideo', 'backgroundAudioUrl', 'backgroundAudioName',
         'defaultSoundMood', 'videoTitle', 'videoCaption', 'scrapbookButtonLabel', 'scrapbookQuote',
         'stickerQuestion', 'stickerSubtext', 'phasesTitle', 'phasesSubtitle',
-        'openWhenNotesTitle',
+        'openWhenNotesEyebrow', 'openWhenNotesTitle',
         'memories', 'videos', 'phases', 'openWhenNotes', 'createdAt', 'updatedAt'
       ]) &&
       isValidId(data.ownerUid) &&
@@ -85,6 +85,7 @@ service cloud.firestore {
       isStr(data.stickerSubtext, 200) &&
       isStr(data.phasesTitle, 160) &&
       isStr(data.phasesSubtitle, 400) &&
+      isStr(data.openWhenNotesEyebrow, 160) &&
       isStr(data.openWhenNotesTitle, 160) &&
       data.memories is list && data.memories.size() <= 24 &&
       (data.memories.size() == 0 || data.memories[0] is map) &&
@@ -152,7 +153,7 @@ service cloud.firestore {
         'stillLifeImage', 'stillLifeVideo', 'backgroundAudioUrl', 'backgroundAudioName',
         'defaultSoundMood', 'videoTitle', 'videoCaption', 'scrapbookButtonLabel', 'scrapbookQuote',
         'stickerQuestion', 'stickerSubtext', 'phasesTitle', 'phasesSubtitle',
-        'openWhenNotesTitle',
+        'openWhenNotesEyebrow', 'openWhenNotesTitle',
         'memories', 'videos', 'phases', 'openWhenNotes', 'updatedAt'
       ]);
     }

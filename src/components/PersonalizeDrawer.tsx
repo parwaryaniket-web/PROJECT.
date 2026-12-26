@@ -1642,6 +1642,24 @@ export function PersonalizeDrawer({
             <div className="space-y-5">
               <label className="block p-4 bg-white border border-stone-200">
                 <span className="block text-xs font-medium text-[#78716C] mb-1">
+                  Notes Section Label
+                </span>
+                <input
+                  type="text"
+                  value={
+                    data.openWhenNotesEyebrow ??
+                    defaultData.openWhenNotesEyebrow ??
+                    ''
+                  }
+                  onChange={(e) =>
+                    onChange({ ...data, openWhenNotesEyebrow: e.target.value })
+                  }
+                  placeholder="Section label"
+                  className="w-full px-3 py-2 text-base sm:text-sm bg-[#FBF9F5] border border-stone-300 rounded-lg focus:outline-2 focus:outline-[#9F1239]"
+                />
+              </label>
+              <label className="block p-4 bg-white border border-stone-200">
+                <span className="block text-xs font-medium text-[#78716C] mb-1">
                   Notes Section Heading
                 </span>
                 <input
