@@ -42,6 +42,7 @@ export interface ResolvedExportPayload {
   }>;
   phasesTitle?: string;
   phasesSubtitle?: string;
+  openWhenNotesTitle?: string;
   phases?: Array<{
     id: string;
     phaseNumber: string;
@@ -832,7 +833,7 @@ export function buildStandaloneKeepsakeHtml(payload: ResolvedExportPayload): str
 
         <div id="little-notes">
           <div style="font-size:12px;text-transform:uppercase;letter-spacing:0.1em;color:#78716C;margin-bottom:6px;">Open Anytime · Little Reminders</div>
-          <h2 class="serif" style="font-size:34px;font-weight:500;margin:0 0 6px;">Four small notes for different days</h2>
+          <h2 id="notes-title" class="serif" style="font-size:34px;font-weight:500;margin:0 0 6px;">Four small notes for different days</h2>
           <p style="margin:0;font-size:14px;color:#57534E;">Tap any envelope card below whenever you need a small reminder of how much you matter.</p>
           <div class="notes-grid" id="notes-grid"></div>
         </div>
@@ -2008,6 +2009,8 @@ export function buildStandaloneKeepsakeHtml(payload: ResolvedExportPayload): str
 
     // Render Notes Grid
     const notesGrid = document.getElementById('notes-grid');
+    document.getElementById('notes-title').textContent =
+      DATA.openWhenNotesTitle || 'Four small notes for different days';
     DATA.openWhenNotes.forEach((n) => {
       const btn = document.createElement('button');
       btn.type = 'button';

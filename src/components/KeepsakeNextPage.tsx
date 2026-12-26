@@ -524,7 +524,8 @@ export function KeepsakeNextPage({
                 Open Anytime · Little Reminders
               </p>
               <h2 className="font-serif text-3xl sm:text-4xl font-medium text-[#1C1917] mb-2">
-                Four small notes for different days
+                {data.openWhenNotesTitle ||
+                  DEFAULT_KEEPSAKE.openWhenNotesTitle}
               </h2>
               <p className="text-sm sm:text-base text-[#57534E]">
                 Tap any envelope card below whenever you need a small reminder of how much you matter.

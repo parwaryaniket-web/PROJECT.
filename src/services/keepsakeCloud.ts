@@ -195,6 +195,12 @@ function buildSanitizedFirestorePayload(
     stickerSubtext: clampStr(source.stickerSubtext, 200),
     phasesTitle: clampStr(source.phasesTitle || 'Three Phases of Our Story', 160),
     phasesSubtitle: clampStr(source.phasesSubtitle || '', 400),
+    openWhenNotesTitle: clampStr(
+      source.openWhenNotesTitle ||
+        DEFAULT_KEEPSAKE.openWhenNotesTitle ||
+        'Four small notes for different days',
+      160,
+    ),
     memories: safeMemories,
     videos: safeVideos,
     phases: safePhases,
@@ -628,6 +634,10 @@ export async function loadKeepsakeFromCloud(): Promise<{
     stickerSubtext: typeof raw.stickerSubtext === 'string' ? raw.stickerSubtext : DEFAULT_KEEPSAKE.stickerSubtext,
     phasesTitle: typeof raw.phasesTitle === 'string' ? raw.phasesTitle : DEFAULT_KEEPSAKE.phasesTitle,
     phasesSubtitle: typeof raw.phasesSubtitle === 'string' ? raw.phasesSubtitle : DEFAULT_KEEPSAKE.phasesSubtitle,
+    openWhenNotesTitle:
+      typeof raw.openWhenNotesTitle === 'string'
+        ? raw.openWhenNotesTitle
+        : DEFAULT_KEEPSAKE.openWhenNotesTitle,
     memories,
     videos,
     phases,

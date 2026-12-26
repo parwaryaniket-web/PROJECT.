@@ -74,6 +74,7 @@ export interface KeepsakeData {
   phasesTitle?: string;
   phasesSubtitle?: string;
   phases?: StoryPhaseItem[];
+  openWhenNotesTitle?: string;
   openWhenNotes: OpenWhenNote[];
 }
 
