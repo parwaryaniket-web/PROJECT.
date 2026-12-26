@@ -30,6 +30,8 @@ export interface OpenWhenNote {
   message: string;
 }
 
+export type KeepsakeQuestionAnswer = 'yes' | 'no';
+
 export interface StoryPhaseItem {
   id: string;
   phaseNumber: string;
@@ -69,6 +71,7 @@ export interface KeepsakeData {
   scrapbookQuote: string;
   stickerQuestion: string;
   stickerSubtext: string;
+  closingQuestion: string;
   memories: MemoryItem[];
   videos: VideoMemoryItem[];
   phasesTitle?: string;

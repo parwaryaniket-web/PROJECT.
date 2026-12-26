@@ -20,9 +20,14 @@ import {
   loadVisitorLogs,
   recordVisitorCheckIn,
   saveKeepsakeToSupabase,
+  submitVisitorQuestionAnswer,
 } from './services/supabaseKeepsake';
 import type { VisitorLogItem } from './services/supabaseKeepsake';
-import { KeepsakeData, KeepsakePage } from './types/keepsake';
+import {
+  KeepsakeData,
+  KeepsakePage,
+  KeepsakeQuestionAnswer,
+} from './types/keepsake';
 import {
   loadSavedKeepsake,
   readMediaFileAsDataUrl,
@@ -61,6 +66,8 @@ export default function App() {
   const [cloudStatus, setCloudStatus] = useState<string | null>(null);
   const [visitorLogs, setVisitorLogs] = useState<VisitorLogItem[]>([]);
   const [isLoadingVisitors, setIsLoadingVisitors] = useState(false);
+  const [closingQuestionAnswer, setClosingQuestionAnswer] =
+    useState<KeepsakeQuestionAnswer | null>(null);
   const hasUnsavedChangesRef = useRef(false);
   const recordedVisitUidRef = useRef<string | null>(null);
 
@@ -149,9 +156,11 @@ export default function App() {
             recordedVisitUidRef.current !== currentUser.uid
           ) {
             recordedVisitUidRef.current = currentUser.uid;
-            void recordVisitorCheckIn(currentUser).catch(() => {
-              recordedVisitUidRef.current = null;
-            });
+            void recordVisitorCheckIn(currentUser)
+              .then(setClosingQuestionAnswer)
+              .catch(() => {
+                recordedVisitUidRef.current = null;
+              });
           }
         }
         if (isOwner) {
@@ -574,6 +583,7 @@ export default function App() {
     hasUnsavedChangesRef.current = false;
     recordedVisitUidRef.current = null;
     setVisitorLogs([]);
+    setClosingQuestionAnswer(null);
     romanticAudio.stop();
     setIsMusicPlaying(false);
     setCoverStage('idle');
@@ -590,6 +600,16 @@ export default function App() {
     } catch {
       setCloudStatus('Could not remove that visitor entry.');
     }
+  };
+
+  const handleSubmitClosingQuestionAnswer = async (
+    answer: KeepsakeQuestionAnswer,
+  ) => {
+    if (!currentUser || isOwner) {
+      throw new Error('Sign in as a visitor to send an answer.');
+    }
+    await submitVisitorQuestionAnswer(currentUser, answer);
+    setClosingQuestionAnswer(answer);
   };
 
   const handleSaveToCloud = async () => {
@@ -777,6 +797,8 @@ export default function App() {
                   isSavingToCloud={isSavingToCloud}
                   cloudStatus={cloudStatus}
                   visitorLogs={visitorLogs}
+                  closingQuestionAnswer={closingQuestionAnswer}
+                  onSubmitClosingQuestionAnswer={handleSubmitClosingQuestionAnswer}
                   onUpdateData={applyOwnerKeepsakeUpdate}
                   onBackToCover={() => navigateImmediately('cover')}
                   onOpenPersonalize={(tab) => {

@@ -16,7 +16,7 @@ import {
   VolumeX,
   X,
 } from 'lucide-react';
-import { VisitorLogItem } from '../services/keepsakeCloud';
+import { VisitorLogItem } from '../services/supabaseKeepsake';
 import { KeepsakeData, SoundMoodPreference } from '../types/keepsake';
 import {
   compressImageFile,
@@ -1676,6 +1676,20 @@ export function PersonalizeDrawer({
                   className="w-full px-3 py-2 text-base sm:text-sm bg-[#FBF9F5] border border-stone-300 rounded-lg focus:outline-2 focus:outline-[#9F1239]"
                 />
               </label>
+              <label className="block p-4 bg-white border border-stone-200">
+                <span className="block text-xs font-medium text-[#78716C] mb-1">
+                  End-of-Keepsake Question
+                </span>
+                <input
+                  type="text"
+                  value={data.closingQuestion}
+                  onChange={(e) =>
+                    onChange({ ...data, closingQuestion: e.target.value })
+                  }
+                  placeholder="Will you keep making beautiful memories with me?"
+                  className="w-full px-3 py-2 text-base sm:text-sm bg-[#FBF9F5] border border-stone-300 rounded-lg focus:outline-2 focus:outline-[#9F1239]"
+                />
+              </label>
               {data.openWhenNotes.map((note, idx) => (
                 <div
                   key={note.id}
@@ -1789,6 +1803,14 @@ export function PersonalizeDrawer({
                             <span aria-hidden="true">·</span>
                             <span>Latest: {fmt.format(visitor.lastSeenAtMs)}</span>
                           </div>
+                          <p className="text-xs text-[#57534E]">
+                            Her answer:{' '}
+                            {visitor.questionAnswer
+                              ? visitor.questionAnswer === 'yes'
+                                ? 'Yes'
+                                : 'No'
+                              : 'Not answered yet'}
+                          </p>
                         </div>
 
                         {onDeleteVisitor && (

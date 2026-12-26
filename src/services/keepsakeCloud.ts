@@ -193,6 +193,7 @@ function buildSanitizedFirestorePayload(
     scrapbookQuote: clampStr(source.scrapbookQuote, 360),
     stickerQuestion: clampStr(source.stickerQuestion, 160),
     stickerSubtext: clampStr(source.stickerSubtext, 200),
+    closingQuestion: clampStr(source.closingQuestion, 240),
     phasesTitle: clampStr(source.phasesTitle || 'Three Phases of Our Story', 160),
     phasesSubtitle: clampStr(source.phasesSubtitle || '', 400),
     openWhenNotesEyebrow: clampStr(
@@ -638,6 +639,10 @@ export async function loadKeepsakeFromCloud(): Promise<{
     scrapbookQuote: typeof raw.scrapbookQuote === 'string' ? raw.scrapbookQuote : DEFAULT_KEEPSAKE.scrapbookQuote,
     stickerQuestion: typeof raw.stickerQuestion === 'string' ? raw.stickerQuestion : DEFAULT_KEEPSAKE.stickerQuestion,
     stickerSubtext: typeof raw.stickerSubtext === 'string' ? raw.stickerSubtext : DEFAULT_KEEPSAKE.stickerSubtext,
+    closingQuestion:
+      typeof raw.closingQuestion === 'string'
+        ? raw.closingQuestion
+        : DEFAULT_KEEPSAKE.closingQuestion,
     phasesTitle: typeof raw.phasesTitle === 'string' ? raw.phasesTitle : DEFAULT_KEEPSAKE.phasesTitle,
     phasesSubtitle: typeof raw.phasesSubtitle === 'string' ? raw.phasesSubtitle : DEFAULT_KEEPSAKE.phasesSubtitle,
     openWhenNotesEyebrow:

@@ -15,7 +15,12 @@ import {
 } from 'lucide-react';
 import { DEFAULT_KEEPSAKE } from '../data/defaultKeepsake';
 import { VisitorLogItem } from '../services/keepsakeCloud';
-import { KeepsakeData, MemoryItem, StoryPhaseItem } from '../types/keepsake';
+import {
+  KeepsakeData,
+  KeepsakeQuestionAnswer,
+  MemoryItem,
+  StoryPhaseItem,
+} from '../types/keepsake';
 import { downloadStandaloneKeepsake } from '../utils/keepsakeHelpers';
 import { resolvePlayableMediaSrc } from '../utils/videoPlayback';
 import {
@@ -36,6 +41,10 @@ interface KeepsakeNextPageProps {
   isSavingToCloud: boolean;
   cloudStatus?: string | null;
   visitorLogs?: VisitorLogItem[];
+  closingQuestionAnswer: KeepsakeQuestionAnswer | null;
+  onSubmitClosingQuestionAnswer: (
+    answer: KeepsakeQuestionAnswer,
+  ) => Promise<void>;
   onUpdateData: (next: KeepsakeData) => void;
   onBackToCover: () => void;
   onOpenPersonalize: (
@@ -58,6 +67,8 @@ export function KeepsakeNextPage({
   isSavingToCloud,
   cloudStatus = null,
   visitorLogs = [],
+  closingQuestionAnswer,
+  onSubmitClosingQuestionAnswer,
   onUpdateData,
   onBackToCover,
   onOpenPersonalize,
@@ -71,6 +82,9 @@ export function KeepsakeNextPage({
   const [selectedMemory, setSelectedMemory] = useState<MemoryItem | null>(null);
   const [smileCount, setSmileCount] = useState<number>(1);
   const [isDownloading, setIsDownloading] = useState(false);
+  const [isClosingQuestionOpen, setIsClosingQuestionOpen] = useState(false);
+  const [isSubmittingAnswer, setIsSubmittingAnswer] = useState(false);
+  const [answerError, setAnswerError] = useState<string | null>(null);
 
   const phases = data.phases ?? DEFAULT_KEEPSAKE.phases ?? [];
   const phaseOne = phases[0];
@@ -137,6 +151,20 @@ export function KeepsakeNextPage({
   const handleSmileBurst = () => {
     setSmileCount((count) => count + 1);
     onTriggerBurst();
+  };
+
+  const handleSubmitClosingAnswer = async (answer: KeepsakeQuestionAnswer) => {
+    setIsSubmittingAnswer(true);
+    setAnswerError(null);
+    try {
+      await onSubmitClosingQuestionAnswer(answer);
+    } catch (error) {
+      setAnswerError(
+        error instanceof Error ? error.message : 'Could not save your answer. Please try again.',
+      );
+    } finally {
+      setIsSubmittingAnswer(false);
+    }
   };
 
   const handleUpdateSinglePhase = (updatedPhase: StoryPhaseItem) => {
@@ -621,6 +649,7 @@ export function KeepsakeNextPage({
               onRequestPrompt={onRequestPrompt}
             />
           )}
+
         </div>
       </motion.section>
 
@@ -780,6 +809,77 @@ export function KeepsakeNextPage({
             )}
           </div>
         )}
+      </section>
+
+      <section
+        id="closing-question"
+        aria-label="One last question"
+        className="max-w-6xl mx-auto px-4 sm:px-6 py-8"
+      >
+        <div className="bg-[#FFFDF9]/92 border border-[#E8D5C4] p-5 sm:p-8 shadow-[0_24px_60px_-18px_rgba(120,65,45,0.1)]">
+          <button
+            type="button"
+            aria-expanded={isClosingQuestionOpen}
+            onClick={() => setIsClosingQuestionOpen((open) => !open)}
+            className="w-full text-left p-5 sm:p-6 bg-[#FFF3E6] hover:bg-[#FCE6D4] border border-[#E8D5C4] rounded-xl transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9F1239]"
+          >
+            <span className="block text-xs font-medium tracking-wider uppercase text-[#9F1239] mb-1">
+              One last question
+            </span>
+            <span className="font-serif text-xl sm:text-2xl font-medium text-[#1C1917]">
+              {isClosingQuestionOpen
+                ? 'Tap to hide the question'
+                : 'Tap here when you’re ready'}
+            </span>
+          </button>
+
+          {isClosingQuestionOpen && (
+            <div className="mt-4 p-5 sm:p-7 bg-white border border-[#E8D5C4] rounded-xl text-center">
+              <h2 className="font-serif text-2xl sm:text-3xl font-medium text-[#1C1917]">
+                {data.closingQuestion || DEFAULT_KEEPSAKE.closingQuestion}
+              </h2>
+              {closingQuestionAnswer ? (
+                <p className="mt-4 text-sm text-[#57534E]" role="status">
+                  Thank you for answering — you chose{' '}
+                  <strong className="text-[#9F1239]">
+                    {closingQuestionAnswer === 'yes' ? 'Yes' : 'No'}
+                  </strong>
+                  .
+                </p>
+              ) : (
+                <>
+                  <div className="mt-5 flex justify-center gap-3">
+                    {(['yes', 'no'] as const).map((answer) => (
+                      <button
+                        key={answer}
+                        type="button"
+                        onClick={() => void handleSubmitClosingAnswer(answer)}
+                        disabled={isSubmittingAnswer || isOwner}
+                        className="min-w-24 min-h-11 px-6 py-2 rounded-lg bg-[#9F1239] hover:bg-[#881337] text-white text-sm font-medium transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                      >
+                        {isSubmittingAnswer
+                          ? 'Saving...'
+                          : answer === 'yes'
+                            ? 'Yes'
+                            : 'No'}
+                      </button>
+                    ))}
+                  </div>
+                  {isOwner && (
+                    <p className="mt-3 text-xs text-[#78716C]">
+                      Preview only — a visitor can submit an answer from the shared link.
+                    </p>
+                  )}
+                  {answerError && (
+                    <p className="mt-3 text-sm text-[#9F1239]" role="alert">
+                      {answerError}
+                    </p>
+                  )}
+                </>
+              )}
+            </div>
+          )}
+        </div>
       </section>
 
       {/* Lightbox Modal for Memory Inspection */}

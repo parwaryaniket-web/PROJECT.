@@ -3,7 +3,7 @@ import { createClient } from '@supabase/supabase-js';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { auth, isVerifiedCreator } from '../firebase';
 import { DEFAULT_KEEPSAKE } from '../data/defaultKeepsake';
-import { KeepsakeData } from '../types/keepsake';
+import { KeepsakeData, KeepsakeQuestionAnswer } from '../types/keepsake';
 import { MAX_CLOUD_MEDIA_BYTES } from '../utils/keepsakeHelpers';
 
 const KEEPSAKE_ID = 'shared';
@@ -19,6 +19,7 @@ export interface VisitorLogItem {
   visitCount: number;
   firstSeenAtMs: number;
   lastSeenAtMs: number;
+  questionAnswer: KeepsakeQuestionAnswer | null;
 }
 
 interface KeepsakeRecord {
@@ -35,6 +36,7 @@ interface VisitorRecord {
   visit_count: number;
   first_seen_at: string;
   last_seen_at: string;
+  question_answer: KeepsakeQuestionAnswer | null;
 }
 
 let client: SupabaseClient | null = null;
@@ -349,13 +351,15 @@ export async function saveKeepsakeToSupabase(
   return hydrateKeepsake(prepared);
 }
 
-export async function recordVisitorCheckIn(user: User): Promise<void> {
-  if (!user.emailVerified || !user.email || isVerifiedCreator(user)) return;
+export async function recordVisitorCheckIn(
+  user: User,
+): Promise<KeepsakeQuestionAnswer | null> {
+  if (!user.emailVerified || !user.email || isVerifiedCreator(user)) return null;
 
   const supabase = getSupabaseClient();
   const { data: existing, error: readError } = await supabase
     .from('keepsake_visitors')
-    .select('visit_count, first_seen_at')
+    .select('visit_count, first_seen_at, question_answer')
     .eq('visitor_uid', user.uid)
     .maybeSingle();
   if (readError) {
@@ -371,17 +375,42 @@ export async function recordVisitorCheckIn(user: User): Promise<void> {
     visit_count: existing ? Math.min(existing.visit_count + 1, 10000) : 1,
     first_seen_at: existing?.first_seen_at || now,
     last_seen_at: now,
+    question_answer:
+      existing?.question_answer === 'yes' || existing?.question_answer === 'no'
+        ? existing.question_answer
+        : null,
   };
   const { error } = await supabase
     .from('keepsake_visitors')
     .upsert(record, { onConflict: 'visitor_uid' });
   if (error) throw new Error(`Could not save visitor check-in: ${error.message}`);
+  return record.question_answer;
+}
+
+export async function submitVisitorQuestionAnswer(
+  user: User,
+  answer: KeepsakeQuestionAnswer,
+): Promise<void> {
+  if (!user.emailVerified || !user.email || isVerifiedCreator(user)) {
+    throw new Error('Sign in as a verified visitor before sending an answer.');
+  }
+
+  const { data, error } = await getSupabaseClient()
+    .from('keepsake_visitors')
+    .update({ question_answer: answer })
+    .eq('visitor_uid', user.uid)
+    .select('visitor_uid')
+    .maybeSingle();
+  if (error) throw new Error(`Could not save your answer: ${error.message}`);
+  if (!data) {
+    throw new Error('Your visitor record is not ready yet. Refresh the page and try again.');
+  }
 }
 
 export async function loadVisitorLogs(): Promise<VisitorLogItem[]> {
   const { data, error } = await getSupabaseClient()
     .from('keepsake_visitors')
-    .select('visitor_uid, display_name, email, visit_count, first_seen_at, last_seen_at')
+    .select('visitor_uid, display_name, email, visit_count, first_seen_at, last_seen_at, question_answer')
     .order('last_seen_at', { ascending: false })
     .limit(50);
   if (error) throw new Error(`Could not load visitor logs: ${error.message}`);
@@ -393,6 +422,10 @@ export async function loadVisitorLogs(): Promise<VisitorLogItem[]> {
     visitCount: visitor.visit_count,
     firstSeenAtMs: Date.parse(visitor.first_seen_at),
     lastSeenAtMs: Date.parse(visitor.last_seen_at),
+    questionAnswer:
+      visitor.question_answer === 'yes' || visitor.question_answer === 'no'
+        ? visitor.question_answer
+        : null,
   }));
 }
 
