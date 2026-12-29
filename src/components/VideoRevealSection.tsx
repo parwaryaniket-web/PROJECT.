@@ -506,10 +506,10 @@ export function VideoRevealSection({
                         {videoUrl ? (
                           <video
                             src={videoUrl}
+                            autoPlay
                             muted
                             loop
                             playsInline
-                            poster={videoItem.posterImage}
                             className="w-full h-full object-cover"
                           />
                         ) : (
@@ -550,10 +550,10 @@ export function VideoRevealSection({
                           {videoUrl ? (
                             <video
                               src={videoUrl}
+                              autoPlay
                               muted
                               loop
                               playsInline
-                              poster={videoItem.posterImage}
                               className="w-full h-full object-cover"
                             />
                           ) : (
