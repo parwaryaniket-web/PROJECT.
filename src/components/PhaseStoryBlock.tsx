@@ -166,7 +166,6 @@ export function PhaseStoryBlock({
                   src={resolvePlayableMediaSrc(phase.videoDataUrl)}
                   muted
                   loop
-                  autoPlay
                   playsInline
                   controls
                   className="w-full h-full object-cover"

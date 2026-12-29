@@ -612,10 +612,10 @@ export function PersonalizeDrawer({
                   {data.stillLifeVideo ? (
                     <video
                       src={resolvePlayableMediaSrc(data.stillLifeVideo)}
-                      autoPlay
                       muted
                       loop
                       playsInline
+                      controls
                       className="w-full h-full object-cover"
                     />
                   ) : (
@@ -1088,8 +1088,8 @@ export function PersonalizeDrawer({
                           src={resolvePlayableMediaSrc(videoItem.videoDataUrl)}
                           muted
                           loop
-                          autoPlay
                           playsInline
+                          controls
                           className="w-full h-full object-cover"
                         />
                       ) : (
@@ -1329,8 +1329,8 @@ export function PersonalizeDrawer({
                             src={resolvePlayableMediaSrc(phase.videoDataUrl)}
                             muted
                             loop
-                            autoPlay
                             playsInline
+                            controls
                             className="w-full h-full object-cover"
                           />
                         ) : (

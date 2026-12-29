@@ -1237,7 +1237,7 @@ export function buildStandaloneKeepsakeHtml(payload: ResolvedExportPayload): str
 
     const mediaBox = document.getElementById('letter-media-box');
     if (DATA.stillLifeVideo) {
-      mediaBox.innerHTML = '<video src="' + DATA.stillLifeVideo + '" autoplay muted loop playsinline controls></video><div class="portrait-cap">Fig. 1 — Written with gratitude for ' + (DATA.friendName || 'You').replace(/</g, '&lt;') + '</div>';
+      mediaBox.innerHTML = '<video src="' + DATA.stillLifeVideo + '" muted loop playsinline controls></video><div class="portrait-cap">Fig. 1 — Written with gratitude for ' + (DATA.friendName || 'You').replace(/</g, '&lt;') + '</div>';
     } else if (DATA.stillLifeImage) {
       mediaBox.innerHTML = '<img src="' + DATA.stillLifeImage + '" alt="Stationery" /><div class="portrait-cap">Fig. 1 — Written with gratitude for ' + (DATA.friendName || 'You').replace(/</g, '&lt;') + '</div>';
     } else {
@@ -1298,7 +1298,6 @@ export function buildStandaloneKeepsakeHtml(payload: ResolvedExportPayload): str
         video.src = p.videoDataUrl;
         video.muted = true;
         video.loop = true;
-        video.autoplay = true;
         video.playsInline = true;
         video.controls = true;
         video.style.width = '100%';
@@ -2208,7 +2207,7 @@ export function buildStandaloneKeepsakeHtml(payload: ResolvedExportPayload): str
         btn.type = 'button';
         btn.className = 'carousel-card';
         const mediaHtml = v.videoDataUrl
-          ? '<video src="' + v.videoDataUrl + '" autoplay muted loop playsinline></video>'
+          ? '<video src="' + v.videoDataUrl + '" muted loop playsinline poster="' + v.posterImage + '"></video>'
           : '<img class="kenburns" src="' + v.posterImage + '" alt="" />';
         btn.innerHTML = mediaHtml +
           '<div class="carousel-card-meta">' +
@@ -2219,7 +2218,7 @@ export function buildStandaloneKeepsakeHtml(payload: ResolvedExportPayload): str
 
         const refl = document.createElement('div');
         refl.className = 'carousel-reflection';
-        refl.innerHTML = '<div class="carousel-reflection-inner">' + (v.videoDataUrl ? '<video src="' + v.videoDataUrl + '" autoplay muted loop playsinline></video>' : '<img src="' + v.posterImage + '" alt="" />') + '</div><div class="carousel-reflection-fade"></div>';
+        refl.innerHTML = '<div class="carousel-reflection-inner"><img src="' + v.posterImage + '" alt="" /></div><div class="carousel-reflection-fade"></div>';
 
         slot.appendChild(btn);
         slot.appendChild(refl);

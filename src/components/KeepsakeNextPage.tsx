@@ -291,7 +291,6 @@ export function KeepsakeNextPage({
                       <video
                         key={data.stillLifeVideo}
                         src={resolvePlayableMediaSrc(data.stillLifeVideo)}
-                        autoPlay
                         muted
                         loop
                         playsInline
